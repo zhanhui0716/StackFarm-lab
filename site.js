@@ -569,6 +569,9 @@ theme.addEventListener("click", async () => {
   const content = element("div", "", "theme-ripple-content");
   const sources = [siteHeader, main, document.querySelector(".site-footer")].filter(Boolean);
   let ripple;
+  function finishRipple() {
+    if (ripple?.playState === "running") ripple.finish();
+  }
   try {
     background.dataset.theme = content.dataset.theme = saved;
     background.setAttribute("aria-hidden", "true");
@@ -576,6 +579,9 @@ theme.addEventListener("click", async () => {
     content.inert = true;
     for (const source of sources) {
       const rect = source.getBoundingClientRect();
+      const top = Math.max(0, rect.top);
+      const bottom = Math.min(innerHeight, rect.bottom);
+      if (bottom <= top) continue;
       const copy = source.cloneNode(true);
       copy.removeAttribute("id");
       Object.assign(copy.style, {
@@ -583,7 +589,9 @@ theme.addEventListener("click", async () => {
         left: rect.left + "px", top: rect.top + "px", width: rect.width + "px"
       });
       content.append(copy);
-      source.style.setProperty("--ripple-local-origin", `${x - rect.left}px ${y - rect.top}px`);
+      source.style.setProperty("--ripple-local-origin", `${x - rect.left}px ${y - top}px`);
+      source.style.setProperty("--ripple-mask-top", (top - rect.top) + "px");
+      source.style.setProperty("--ripple-mask-height", (bottom - top) + "px");
       source.classList.add("theme-ripple-source");
     }
     document.body.append(background, content);
@@ -591,8 +599,12 @@ theme.addEventListener("click", async () => {
       { "--theme-ripple-size": "0px" },
       { "--theme-ripple-size": radius + "px" }
     ], { duration: 560, easing: "cubic-bezier(.22,.65,.28,1)", fill: "forwards" });
+    window.addEventListener("scroll", finishRipple, { passive: true });
+    window.addEventListener("resize", finishRipple);
     await ripple.finished;
   } finally {
+    window.removeEventListener("scroll", finishRipple);
+    window.removeEventListener("resize", finishRipple);
     applyTheme();
     ripple?.cancel();
     background.remove();
@@ -600,6 +612,8 @@ theme.addEventListener("click", async () => {
     for (const source of sources) {
       source.classList.remove("theme-ripple-source");
       source.style.removeProperty("--ripple-local-origin");
+      source.style.removeProperty("--ripple-mask-top");
+      source.style.removeProperty("--ripple-mask-height");
     }
     theme.disabled = false;
   }
