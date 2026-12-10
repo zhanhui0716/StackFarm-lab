@@ -1,10 +1,88 @@
 const lab = window.labContent;
+const homeNews = lab.news;
+const fontRoot = document.documentElement;
+let harmonyLoaded = false;
+let harmonyScrollFrame;
+let harmonyHeroObserver;
+function activateHarmony() {
+  if (!harmonyLoaded || fontRoot.classList.contains("harmony-ready")) return;
+  fontRoot.classList.add("harmony-ready");
+  window.removeEventListener("scroll", checkHarmonyScroll);
+  harmonyHeroObserver?.disconnect();
+}
+
+function checkHarmonyScroll() {
+  if (!harmonyLoaded || harmonyScrollFrame) return;
+  harmonyScrollFrame = requestAnimationFrame(() => {
+    harmonyScrollFrame = undefined;
+    const hero = document.querySelector("main .home-hero");
+    if (!hero || window.scrollY <= 0 || hero.getBoundingClientRect().bottom > 1 || document.querySelector(".navigation-overlay, .theme-ripple-content")) return;
+    const anchor = [...document.querySelectorAll("main .feature-art, main .feature-copy, main .section-heading, main .entry, .site-footer")]
+      .find(node => node.getBoundingClientRect().bottom > 0);
+    const previousTop = anchor?.getBoundingClientRect().top;
+    activateHarmony();
+    if (anchor && previousTop !== undefined) {
+      const delta = anchor.getBoundingClientRect().top - previousTop;
+      if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: "instant" });
+    }
+  });
+}
+
+function loadHarmony() {
+  if (!document.fonts) return;
+  Promise.all([
+    document.fonts.load('400 16px "HarmonyOS Sans SC"', "StackFarm 实验室"),
+    document.fonts.load('700 16px "HarmonyOS Sans SC"', "StackFarm 实验室")
+  ]).then(faces => {
+    harmonyLoaded = faces.every(group => group.length > 0);
+    if (!harmonyLoaded) return;
+    window.addEventListener("scroll", checkHarmonyScroll, { passive: true });
+    const hero = document.querySelector("main .home-hero");
+    if (hero && typeof IntersectionObserver === "function") {
+      harmonyHeroObserver = new IntersectionObserver(checkHarmonyScroll, { rootMargin: "-1px 0px 0px" });
+      harmonyHeroObserver.observe(hero);
+    }
+  }).catch(() => {});
+}
+const scripts = new Map();
+function loadScript(url) {
+  if (!scripts.has(url)) {
+    scripts.set(url, new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = () => {
+        scripts.delete(url);
+        script.remove();
+        reject(new Error("加载失败：" + url));
+      };
+      document.head.append(script);
+    }));
+  }
+  return scripts.get(url);
+}
+let fullContentReady = false;
+let sectionContentReady = false;
+async function prepareRoute(route) {
+  if (route === "home") return;
+  if (route === "news" || route.startsWith("news/")) {
+    if (!fullContentReady) {
+      await loadScript("content.js");
+      Object.assign(lab, window.labContent);
+      fullContentReady = sectionContentReady = true;
+    }
+  } else if (!sectionContentReady) {
+    await loadScript("section-content.js");
+    if (!fullContentReady) Object.assign(lab, window.labSectionContent);
+    sectionContentReady = true;
+  }
+}
 const main = document.querySelector("main");
 const navLinks = [...document.querySelectorAll("nav a")];
 const collections = {
-  people: ["团队", lab.people],
-  publications: ["成果", lab.publications],
-  news: ["动态", lab.news]
+  get people() { return ["团队", lab.people]; },
+  get publications() { return ["成果", lab.publications]; },
+  get news() { return ["动态", lab.news]; }
 };
 
 function element(tag, text, className) {
@@ -125,7 +203,7 @@ function newsArchive(previewLimit) {
   main.append(toolbar, results);
 
   if (previewLimit) {
-    count.textContent = lab.news.length + " 条动态";
+    count.textContent = (lab.newsTotal ?? lab.news.length) + " 条动态";
     results.append(list(lab.news.slice(0, previewLimit), "", true));
     return;
   }
@@ -169,11 +247,15 @@ function indexSection(title, content, href) {
   main.append(section);
 }
 
+let memberDirectoryObserver;
 function memberDirectory() {
   const directory = element("div", "", "member-directory");
-  for (const [projectId, members] of Object.entries(lab.memberProfiles || {})) {
+  const groups = Object.entries(lab.memberProfiles || {});
+  let nextGroup = 0;
+
+  function appendGroup([projectId, members]) {
     const project = lab.projects.find(entry => entry.id === projectId);
-    if (!project) continue;
+    if (!project) return;
     const group = element("section", "", "member-group");
     const grid = element("ul", "", "member-grid");
     group.append(element("h3", project.title), grid);
@@ -195,7 +277,29 @@ function memberDirectory() {
       if (member?.email) card.append(link(member.email, "mailto:" + member.email, "member-email"));
       grid.append(card);
     }
-    directory.append(group);
+    directory.insertBefore(group, sentinel);
+  }
+
+  const sentinel = element("div", "", "member-load-sentinel");
+  sentinel.setAttribute("aria-hidden", "true");
+  directory.append(sentinel);
+  const initialCount = typeof IntersectionObserver === "function" ? Math.min(2, groups.length) : groups.length;
+  while (nextGroup < initialCount) appendGroup(groups[nextGroup++]);
+  if (nextGroup < groups.length) {
+    const observer = new IntersectionObserver(entries => {
+      if (!sentinel.isConnected || !entries.some(entry => entry.isIntersecting)) return;
+      observer.unobserve(sentinel);
+      appendGroup(groups[nextGroup++]);
+      if (nextGroup < groups.length) observer.observe(sentinel);
+      else {
+        observer.disconnect();
+        sentinel.remove();
+      }
+    }, { rootMargin: "0px 0px 120px 0px" });
+    memberDirectoryObserver = observer;
+    observer.observe(sentinel);
+  } else {
+    sentinel.remove();
   }
   return directory;
 }
@@ -224,7 +328,7 @@ function featureCarousel(title, category) {
   carousel.append(slide, controls);
 
   const slides = carouselPosts[category].map(([id, caption]) => {
-    const post = lab.news.find(item => item.id === id);
+    const post = homeNews.find(item => item.id === id);
     const urls = (post?.images || []).slice(0, 3);
     return {id, caption, urls};
   });
@@ -355,6 +459,8 @@ function createNewsViewer(images) {
 }
 
 function render(route = location.hash.slice(1) || "home", previewLimit) {
+  memberDirectoryObserver?.disconnect();
+  memberDirectoryObserver = undefined;
   for (const timer of carouselTimers.splice(0)) clearInterval(timer);
   const project = lab.projects.find(item => route === "project/" + encodeURIComponent(item.id));
   const newsDetail = route.startsWith("news/");
@@ -493,7 +599,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       highlights.append(feature);
     }
     main.append(highlights);
-    indexSection("近期动态", list(lab.news.slice(0, 3), "暂无动态。", true), "#news");
+    indexSection("近期动态", list(homeNews.slice(0, 3), "暂无动态。", true), "#news");
   }
 }
 
@@ -506,16 +612,30 @@ if (siteHeader && typeof ResizeObserver === "function") {
   resizeHeader();
   new ResizeObserver(resizeHeader).observe(siteHeader);
 }
-render();
 const navRoutes = navLinks.map(item => item.hash.slice(1));
 let navigationOverlay;
 let navigationAnimation;
-window.addEventListener("hashchange", () => {
-  if (location.hash === "#main") return;
+let navigationVersion = 0;
+async function navigate() {
+  const route = location.hash.slice(1) || "home";
+  if (route === "main" && main.dataset.page) return;
+  const version = ++navigationVersion;
+  try {
+    if (route !== "home" && route !== "main") await prepareRoute(route);
+  } catch {
+    if (version !== navigationVersion) return;
+    main.replaceChildren();
+    heading("页面暂无法加载", "请刷新页面后重试。");
+    return;
+  }
+  if (version !== navigationVersion) return;
+  if (route === "main") {
+    render("home");
+    return;
+  }
   document.querySelector(".news-viewer[open]")?.close();
   navigationAnimation?.cancel();
   navigationOverlay?.remove();
-  const route = location.hash.slice(1) || "home";
   const from = navRoutes.indexOf(main.dataset.page);
   const to = navRoutes.indexOf(route);
   const slide = from >= 0 && to >= 0 && from !== to && !reducedMotion.matches && typeof main.animate === "function";
@@ -526,16 +646,18 @@ window.addEventListener("hashchange", () => {
     const track = element("div", "", "navigation-track");
     const direction = Math.sign(to - from);
     const distance = Math.abs(to - from);
-    const addPanel = (offset = 0) => {
+    const addPanel = (offset = 0, font) => {
       const panel = element("div", "", "navigation-panel");
       const snapshot = main.cloneNode(true);
       snapshot.removeAttribute("id");
       snapshot.style.marginTop = offset + "px";
+      if (font) snapshot.style.fontFamily = font;
       panel.append(snapshot);
       track.append(panel);
     };
     const headerBottom = siteHeader?.getBoundingClientRect().bottom ?? 0;
-    addPanel(main.getBoundingClientRect().top - Math.max(0, headerBottom));
+    addPanel(main.getBoundingClientRect().top - Math.max(0, headerBottom), getComputedStyle(main).fontFamily);
+    activateHarmony();
     for (let index = from + direction; index !== to; index += direction) {
       render(navRoutes[index], 8);
       addPanel();
@@ -561,12 +683,15 @@ window.addEventListener("hashchange", () => {
     };
     animation.finished.then(removeOverlay, removeOverlay);
   } else {
+    if (main.dataset.page && main.dataset.page !== route) activateHarmony();
     render(route);
   }
   window.scrollTo(0, 0);
   if (slide) navigationOverlay.style.top = Math.max(0, siteHeader?.getBoundingClientRect().bottom ?? 0) + "px";
   main.focus({ preventScroll: true });
-});
+}
+window.addEventListener("hashchange", navigate);
+navigate();
 
 const theme = document.querySelector(".theme");
 const key = "lab-color-theme";
@@ -653,9 +778,10 @@ theme.addEventListener("click", async () => {
 applyTheme();
 theme.hidden = false;
 
-const starfield = element("canvas", "", "theme-particles");
-starfield.setAttribute("aria-hidden", "true");
-if (window.THREE) {
+function startStarfield() {
+  if (!window.THREE) return;
+  const starfield = element("canvas", "", "theme-particles");
+  starfield.setAttribute("aria-hidden", "true");
   let renderer;
   try {
       renderer = new THREE.WebGLRenderer({ canvas: starfield, alpha: true });
@@ -719,3 +845,14 @@ if (window.THREE) {
     resizeStarfield();
   }
 }
+
+function afterFirstPaint(action) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (typeof requestIdleCallback === "function") requestIdleCallback(action, { timeout: 800 });
+    else setTimeout(action, 0);
+  }));
+}
+afterFirstPaint(() => {
+  loadScript("three-r128.min.js").then(startStarfield).catch(() => {});
+  loadHarmony();
+});

@@ -39,19 +39,9 @@ body { isolation: isolate; }
   font-display: block;
 }
 
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink); background: var(--paper); font: 16px/1.75 "HarmonyOS Sans SC"; }
-.fonts-loading body { visibility: hidden; }
-.font-loading-status { display: none; }
-.fonts-loading .font-loading-status {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  visibility: visible;
-  font: 14px/1.5 system-ui;
-  color: var(--muted);
-  background: var(--paper);
-}
+:root { --system-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink); background: var(--paper); font: 16px/1.75 var(--system-font); }
+:root.harmony-ready body { font-family: "HarmonyOS Sans SC", var(--system-font); }
 button, input, select, textarea { font: inherit; }
 a { color: var(--accent); text-underline-offset: .24em; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
@@ -319,6 +309,7 @@ main[data-page^="news/"] {
 .achievement-filters button:focus-visible { outline: none; text-decoration: underline; text-underline-offset: .25em; }
 .achievement-filters button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
 .member-directory { display: grid; gap: 28px; }
+.member-load-sentinel { height: 1px; margin-top: -28px; }
 .member-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 14px; padding: 0; margin: 12px 0 0; list-style: none; }
 .member-card { min-width: 0; }
 .member-photo { width: 100%; aspect-ratio: 1; }
