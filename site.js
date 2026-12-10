@@ -1,5 +1,6 @@
-const lab = window.labContent;
-const homeNews = lab.news;
+const initialContent = window.labContent;
+const lab = initialContent || { name: document.title, news: [], projects: [], people: [], publications: [] };
+let homeNews = lab.news;
 const fontRoot = document.documentElement;
 let harmonyLoaded = false;
 let harmonyScrollFrame;
@@ -63,18 +64,31 @@ function loadScript(url) {
 }
 let fullContentReady = false;
 let sectionContentReady = false;
+async function loadFullContent() {
+  if (fullContentReady) return;
+  await loadScript("content.js");
+  const content = window.labContent;
+  if (!Array.isArray(content?.news) || !Array.isArray(content?.projects) || !content.projects.length) {
+    throw new Error("网站完整内容不可用");
+  }
+  Object.assign(lab, content);
+  if (!initialContent) homeNews = content.news;
+  fullContentReady = sectionContentReady = true;
+}
 async function prepareRoute(route) {
+  if (!initialContent) return loadFullContent();
   if (route === "home") return;
   if (route === "news" || route.startsWith("news/")) {
-    if (!fullContentReady) {
-      await loadScript("content.js");
-      Object.assign(lab, window.labContent);
-      fullContentReady = sectionContentReady = true;
-    }
+    await loadFullContent();
   } else if (!sectionContentReady) {
-    await loadScript("section-content.js");
-    if (!fullContentReady) Object.assign(lab, window.labSectionContent);
-    sectionContentReady = true;
+    try {
+      await loadScript("section-content.js?v=2");
+      if (!Array.isArray(window.labSectionContent?.projects)) throw new Error("栏目内容不可用");
+      if (!fullContentReady) Object.assign(lab, window.labSectionContent);
+      sectionContentReady = true;
+    } catch {
+      await loadFullContent();
+    }
   }
 }
 const main = document.querySelector("main");
@@ -621,9 +635,10 @@ async function navigate() {
   if (route === "main" && main.dataset.page) return;
   const version = ++navigationVersion;
   try {
-    if (route !== "home" && route !== "main") await prepareRoute(route);
+    if (!initialContent || (route !== "home" && route !== "main")) await prepareRoute(route);
   } catch {
     if (version !== navigationVersion) return;
+    if ((route === "home" || route === "main") && !main.dataset.page) return;
     main.replaceChildren();
     heading("页面暂无法加载", "请刷新页面后重试。");
     return;
