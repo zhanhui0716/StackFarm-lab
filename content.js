@@ -6,9 +6,9 @@ window.labContent = {
   "projects": [
     {
       "id": "memoirscore",
-      "title": "MemoirsCore 核心系统",
+      "title": "映迹",
       "description": "围绕核心数据处理与系统架构开展研发。",
-      "body": "2026年11月18日的核心项目推进会介绍，MemoirsCore 团队聚焦核心数据处理与系统架构设计，并就项目进展、技术路径和后续迭代开展交流。",
+      "body": "2026年11月18日的核心项目推进会介绍，映迹 团队聚焦核心数据处理与系统架构设计，并就项目进展、技术路径和后续迭代开展交流。",
       "members": [
         "周珩",
         "李京儒",
@@ -33,10 +33,11 @@ window.labContent = {
         "廖思杰",
         "祝煜辉",
         "张峻炜",
-        "刘泱朵",
+        "刘浃朵",
         "吴雅慧",
         "徐子钊",
-        "冯雅彦"
+        "冯雅彦",
+        "孟骁焓"
       ],
       "featured": true,
       "image": "assets/images/qzone/3daccfc87e727d9fe3ad.webp",
@@ -52,9 +53,11 @@ window.labContent = {
         "赵璨瑜",
         "周子睿",
         "杨赵一诺",
-        "吴玉婷",
         "蒋欣然",
-        "张馨月"
+        "康子宸",
+        "吴玉婷",
+        "张馨月",
+        "马跃阳"
       ],
       "featured": true,
       "image": "assets/images/qzone/ac402f3f4364d22c7aa4.webp",
@@ -70,9 +73,7 @@ window.labContent = {
         "王达",
         "杨红",
         "张瑜涵",
-        "张瑞",
-        "康子宸",
-        "梦骁焓"
+        "张瑞"
       ],
       "featured": true,
       "image": "assets/images/qzone/984ee86d6321a68f90db.webp",
@@ -86,11 +87,11 @@ window.labContent = {
       "members": [
         "时贝特",
         "吴佳俊",
+        "赵淮婷",
         "魏子繁",
         "黄佳豪",
         "罗悦",
-        "俞钟毓",
-        "赵淮婷"
+        "俞钟毓"
       ],
       "featured": true,
       "image": "assets/images/qzone/cd6e1ea7dac504bf6f35.webp",
@@ -227,7 +228,7 @@ window.labContent = {
       "sourceLabel": "朱皖宁老师的学院介绍"
     },
     {
-      "title": "MemoirsCore 核心系统项目组",
+      "title": "映迹项目组",
       "meta": "2026年11月核心项目推进会记录",
       "description": "周珩、李京儒、吕怡乐、王站晖、张竞元、李星佳、王韵媛、孙家栋、葛家诚。",
       "projects": [
@@ -238,7 +239,7 @@ window.labContent = {
     {
       "title": "DocuMind 智能文档处理平台项目组",
       "meta": "2026年11月核心项目推进会记录",
-      "description": "廖思杰、祝煜辉、张峻炜、刘泱朵、吴雅慧、徐子钊、冯雅彦。",
+      "description": "廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦。",
       "projects": [
         "documind"
       ],
@@ -430,6 +431,162 @@ window.labContent = {
       "url": "#news/qzone-4558c3a93ffe"
     }
   ],
+  "memberProfiles": {
+    "memoirscore": [
+      {
+        "name": "王站晖",
+        "year": "26届",
+        "email": "zhanhuiwang0716@gmail.com",
+        "photo": "assets/images/members/memoirscore-1.jpg"
+      },
+      {
+        "name": "孙家栋",
+        "year": "26届",
+        "email": "3430892329@qq.com",
+        "photo": "assets/images/members/memoirscore-3.jpg"
+      },
+      {
+        "name": "王韵媛",
+        "year": "26届",
+        "email": "3803229937@qq.com",
+        "photo": "assets/images/members/memoirscore-2.jpg"
+      },
+      {
+        "name": "葛家诚",
+        "year": "26届",
+        "email": "340086994@qq.com",
+        "photo": "assets/images/members/memoirscore-4.jpg"
+      }
+    ],
+    "documind": [
+      {
+        "name": "刘浃朵",
+        "year": "26届",
+        "email": "2173064399@qq.com",
+        "photo": "assets/images/members/documind-1.jpg"
+      },
+      {
+        "name": "吴雅慧",
+        "year": "26届",
+        "email": "2561580074@qq.com",
+        "photo": "assets/images/members/documind-2.jpg"
+      },
+      {
+        "name": "徐子钊",
+        "year": "26届",
+        "email": "3046802879@qq.com",
+        "photo": "assets/images/members/documind-3.jpg"
+      },
+      {
+        "name": "冯雅彦",
+        "year": "26届",
+        "email": "2050455860@qq.com",
+        "photo": "assets/images/members/documind-4.jpg"
+      },
+      {
+        "name": "孟骁焓",
+        "year": "26届",
+        "email": "2859374298@qq.com",
+        "photo": "assets/images/members/documind-5.jpg"
+      }
+    ],
+    "agri-iot": [
+      {
+        "name": "杨赵一诺",
+        "year": "26届",
+        "email": "Xihuilan911@163.com",
+        "photo": "assets/images/members/agri-iot-1.jpg"
+      },
+      {
+        "name": "蒋欣然",
+        "year": "26届",
+        "email": "3495398553@qq.com",
+        "photo": "assets/images/members/agri-iot-3.jpg"
+      },
+      {
+        "name": "康子宸",
+        "year": "26届",
+        "email": "2714771632@qq.com",
+        "photo": "assets/images/members/agri-iot-5.jpg"
+      },
+      {
+        "name": "吴玉婷",
+        "year": "26届",
+        "email": "3206204652@qq.com",
+        "photo": "assets/images/members/agri-iot-2.jpg"
+      },
+      {
+        "name": "张馨月",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "马跃阳",
+        "year": "26届",
+        "email": "13309941871@163.com",
+        "photo": "assets/images/members/agri-iot-6.jpg"
+      }
+    ],
+    "teaching-agent": [
+      {
+        "name": "罗文灿",
+        "year": "25届",
+        "email": "1796219706@qq.com",
+        "photo": "assets/images/members/teaching-agent-1.jpg"
+      },
+      {
+        "name": "王达",
+        "year": "25届",
+        "email": "859015121@qq.com",
+        "photo": "assets/images/members/teaching-agent-2.jpg"
+      },
+      {
+        "name": "杨红",
+        "year": "26届",
+        "email": "770645064@qq.com",
+        "photo": "assets/images/members/teaching-agent-3.jpg"
+      },
+      {
+        "name": "张瑜涵",
+        "year": "26届",
+        "email": "2402143175@qq.com",
+        "photo": "assets/images/members/teaching-agent-4.jpg"
+      },
+      {
+        "name": "张瑞",
+        "year": "26届",
+        "email": "3474751660@qq.com",
+        "photo": "assets/images/members/teaching-agent-5.jpg"
+      }
+    ],
+    "conveyor-control": [
+      {
+        "name": "时贝特",
+        "year": "25届",
+        "email": "3.2416615932@qq.com",
+        "photo": "assets/images/members/conveyor-control-1.jpg"
+      },
+      {
+        "name": "魏子繁",
+        "year": "26届",
+        "email": "1703332466@qq.com",
+        "photo": "assets/images/members/conveyor-control-2.jpg"
+      },
+      {
+        "name": "赵淮婷",
+        "year": "26届",
+        "email": "zhaoxiaoxianZHT@163.com",
+        "photo": "assets/images/members/conveyor-control-4.jpg"
+      },
+      {
+        "name": "俞钟毓",
+        "year": "26届",
+        "email": "yzd18118672688@qq.com",
+        "photo": "assets/images/members/conveyor-control-3.jpg"
+      }
+    ]
+  },
   "news": [
     {
       "id": "red-black-tree-workshop-2026-11-22",
@@ -460,12 +617,12 @@ window.labContent = {
         "近日，StackFarm软件创新实验室顺利召开了新学期核心项目推进会。本次组会旨在明确各研发小组的阶段性目标，敲定核心技术路径，进一步激发同学们的工程实践与创新热情。",
         "会上，各项目负责人及团队成员针对当前的研发进度进行了详细汇报。本次组会重点聚焦以下五大核心项目，涵盖了AI大模型、物联网、智能文档处理等多个前沿领域：",
         "1. DocuMind智能文档处理平台",
-        "本项目致力于解决复杂文档的自动化处理痛点。团队成员：廖思杰、祝煜辉、张峻炜、刘泱朵、吴雅慧、徐子钊、冯雅彦。",
+        "本项目致力于解决复杂文档的自动化处理痛点。团队成员：廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦。",
         "2. 基于物联网数据融合的病虫害识别与精准施策",
         "聚焦智慧农业，通过物联网技术实现病虫害的精准识别与干预。团队成员：任远、赵璨瑜、周子睿、杨赵一诺、吴玉婷、蒋欣然、张馨月。",
         "3. 基于开源AI大模型的教学实训智能体软件",
         "探索AI在教育领域的应用，打造智能化的教学实训辅助系统。团队成员：罗文灿、王达、杨红、张瑜涵、张瑞、康子宸、梦骁焓。",
-        "4. MemoirsCore 核心系统研发",
+        "4. 映迹研发",
         "深耕数据核心处理与系统架构设计。团队成员：周珩、李京儒、吕怡乐、王站晖、张竞元、李星佳、王韵媛、孙家栋、葛家诚。",
         "5. 传送带智能控制系统",
         "结合软硬件技术，优化传送带系统的自动化调度与运行效率。团队成员：时贝特、吴佳俊、魏子繁、黄佳豪、罗悦、俞钟毓、赵淮婷。",
@@ -7517,7 +7674,7 @@ window.labContent = {
     {
       "title": "核心项目分组研发",
       "meta": "2026年11月项目推进会",
-      "description": "实验室围绕智能文档处理、物联网病虫害识别、开源 AI 教学实训、MemoirsCore 核心系统和传送带智能控制五个核心项目分组研发，通过组会交流阶段目标、技术路径和迭代进展。",
+      "description": "实验室围绕智能文档处理、物联网病虫害识别、开源 AI 教学实训、映迹和传送带智能控制五个核心项目分组研发，通过组会交流阶段目标、技术路径和迭代进展。",
       "url": "#news/qzone-e9429b0d925f"
     }
   ]

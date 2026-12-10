@@ -169,6 +169,37 @@ function indexSection(title, content, href) {
   main.append(section);
 }
 
+function memberDirectory() {
+  const directory = element("div", "", "member-directory");
+  for (const [projectId, members] of Object.entries(lab.memberProfiles || {})) {
+    const project = lab.projects.find(entry => entry.id === projectId);
+    if (!project) continue;
+    const group = element("section", "", "member-group");
+    const grid = element("ul", "", "member-grid");
+    group.append(element("h3", project.title), grid);
+    for (const memberName of project.members || []) {
+      const card = element("li", "", "member-card");
+      const member = members.find(profile => profile.name === memberName);
+      const photo = element("div", "", "member-photo");
+      if (member?.photo) {
+        const image = element("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.src = member.photo;
+        photo.append(image);
+      }
+      const name = element("p", "", "member-name");
+      name.append(element("strong", memberName));
+      if (member?.year) name.append(element("span", member.year));
+      card.append(photo, name);
+      if (member?.email) card.append(link(member.email, "mailto:" + member.email, "member-email"));
+      grid.append(card);
+    }
+    directory.append(group);
+  }
+  return directory;
+}
+
 const carouselTimers = [];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const carouselPosts = {
@@ -425,6 +456,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
   } else if (route === "about") {
     heading("关于实验室", lab.intro);
     indexSection("发展与实践", list(lab.about));
+    indexSection("成员信息", memberDirectory());
     if (lab.contact) indexSection("联系", element("p", lab.contact));
     const fontCredit = element("p", "本站使用鸿蒙黑体（HarmonyOS Sans）。");
     fontCredit.append(" © 2021 Huawei Device Co., Ltd. ", link("查看字体许可全文", "assets/fonts/LICENSE.txt"));
