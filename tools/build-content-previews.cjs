@@ -3,6 +3,19 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "content.js"), "utf8");
 const { news, name, intro, ...sections } = JSON.parse(source.slice(source.indexOf("{"), source.lastIndexOf("}") + 1));
+// Keep the first paint identical to the home page rendered by site.js.
+const escapeHtml = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const titleParts = name.startsWith("StackFarm") ? ["StackFarm", name.slice("StackFarm".length)] : [name];
+const firstPaint = [
+  "<!-- home-intro:start -->",
+  "      <h1>" + titleParts.map(part => "<span>" + escapeHtml(part) + "</span>").join("") + "</h1>",
+  "      <p>" + escapeHtml(intro) + "</p>",
+  "      <!-- home-intro:end -->"
+].join("\n");
+const htmlPath = path.join(root, "index.html");
+const html = fs.readFileSync(htmlPath, "utf8");
+const updatedHtml = html.replace(/<!-- home-intro:start -->[\s\S]*?<!-- home-intro:end -->/, () => firstPaint);
+if (updatedHtml !== html) fs.writeFileSync(htmlPath, updatedHtml);
 const carouselIds = new Set([...fs.readFileSync(path.join(root, "site.js"), "utf8")
   .split("const carouselPosts = {")[1].split("};")[0].matchAll(/\["([^"]+)"/g)].map(match => match[1]));
 const summaries = news.slice(0, 3).map(({ id, title, description, meta, eventDate }) => ({ id, title, description, meta, eventDate }));

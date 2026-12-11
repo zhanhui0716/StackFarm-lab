@@ -16,10 +16,14 @@ function checkHarmonyScroll() {
   if (!harmonyLoaded || harmonyScrollFrame) return;
   harmonyScrollFrame = requestAnimationFrame(() => {
     harmonyScrollFrame = undefined;
-    const hero = document.querySelector("main .home-hero");
-    if (!hero || window.scrollY <= 0 || hero.getBoundingClientRect().bottom > 1 || document.querySelector(".navigation-overlay, .theme-ripple-content")) return;
-    const anchor = [...document.querySelectorAll("main .feature-art, main .feature-copy, main .section-heading, main .entry, .site-footer")]
-      .find(node => node.getBoundingClientRect().bottom > 0);
+    if (fontRoot.classList.contains("harmony-ready")) return;
+    const hero = main.querySelector(".home-hero");
+    if (hero && (window.scrollY <= 0 || hero.getBoundingClientRect().bottom > 1)) return;
+    // A navigation can finish before slow font downloads. Keep the current
+    // reading position when the two weights become ready on that route.
+    const anchor = window.scrollY > 0
+      ? document.elementFromPoint(window.innerWidth / 2, Math.min(48, window.innerHeight / 2))
+      : null;
     const previousTop = anchor?.getBoundingClientRect().top;
     activateHarmony();
     if (anchor && previousTop !== undefined) {
@@ -29,20 +33,31 @@ function checkHarmonyScroll() {
   });
 }
 
+async function loadHarmonyFace(weight, style) {
+  const url = "assets/fonts/HarmonyOS_Sans_SC_" + style + ".ttf";
+  let source = 'url("' + url + '")';
+  if (location.protocol === "https:" || location.protocol === "http:") {
+    const response = await fetch(url, { priority: "low" });
+    if (!response.ok) throw new Error("字体加载失败");
+    source = await response.arrayBuffer();
+  }
+  return new FontFace("HarmonyOS Sans SC", source, { weight }).load();
+}
+
 function loadHarmony() {
   if (!document.fonts) return;
   Promise.all([
-    document.fonts.load('400 16px "HarmonyOS Sans SC"', "StackFarm 实验室"),
-    document.fonts.load('700 16px "HarmonyOS Sans SC"', "StackFarm 实验室")
+    loadHarmonyFace("400", "Regular"),
+    loadHarmonyFace("700", "Bold")
   ]).then(faces => {
-    harmonyLoaded = faces.every(group => group.length > 0);
-    if (!harmonyLoaded) return;
-    window.addEventListener("scroll", checkHarmonyScroll, { passive: true });
-    const hero = document.querySelector("main .home-hero");
+    for (const face of faces) document.fonts.add(face);
+    harmonyLoaded = true;
+    const hero = main.querySelector(".home-hero");
     if (hero && typeof IntersectionObserver === "function") {
-      harmonyHeroObserver = new IntersectionObserver(checkHarmonyScroll, { rootMargin: "-1px 0px 0px" });
+      harmonyHeroObserver = new IntersectionObserver(checkHarmonyScroll);
       harmonyHeroObserver.observe(hero);
-    }
+    } else if (hero) window.addEventListener("scroll", checkHarmonyScroll, { passive: true });
+    checkHarmonyScroll();
   }).catch(() => {});
 }
 const scripts = new Map();
@@ -78,7 +93,7 @@ async function loadFullContent() {
 async function prepareRoute(route) {
   if (!initialContent) return loadFullContent();
   if (route === "home") return;
-  if (route === "news" || route.startsWith("news/")) {
+  if (route.startsWith("news/")) {
     await loadFullContent();
   } else if (!sectionContentReady) {
     try {
@@ -128,9 +143,10 @@ function projectGrid(projects = lab.projects) {
     const cover = element("div", "", "cover");
     if (project.image) {
       const image = element("img");
-      image.src = project.image;
       image.alt = project.imageAlt || "";
       image.loading = "lazy";
+      image.decoding = "async";
+      image.src = project.image;
       cover.append(image);
     } else {
       cover.setAttribute("aria-hidden", "true");
@@ -205,6 +221,9 @@ function achievements(previewLimit) {
 
 let newsSearchIndex;
 let newsArchiveObserver;
+function scrollAheadMargin() {
+  return Math.max(640, window.innerHeight) + "px 0px";
+}
 function newsArchive(previewLimit) {
   const toolbar = element("div", "", "archive-toolbar");
   const label = element("label", "搜索动态");
@@ -228,6 +247,11 @@ function newsArchive(previewLimit) {
   let pendingFilter;
   function filter() {
     const query = input.value.trim().toLocaleLowerCase();
+    if (!fullContentReady) {
+      results.hidden = Boolean(query);
+      return;
+    }
+    results.hidden = false;
     if (query === previousQuery) return;
     previousQuery = query;
     let entries = lab.news;
@@ -254,7 +278,7 @@ function newsArchive(previewLimit) {
     more.type = "button";
     results.append(more);
     function appendPage() {
-      if (!more.isConnected) return;
+      if (!main.contains(more)) return;
       const page = list(entries.slice(next, next + pageSize), "", true);
       visible.append(...page.children);
       next += pageSize;
@@ -268,21 +292,45 @@ function newsArchive(previewLimit) {
     if (typeof IntersectionObserver === "function") {
       newsArchiveObserver = new IntersectionObserver(records => {
         if (records.some(record => record.isIntersecting)) appendPage();
-      }, { rootMargin: "0px 0px 150px 0px" });
+      }, { rootMargin: scrollAheadMargin() });
       newsArchiveObserver.observe(more);
     }
   }
   function scheduleFilter() {
     cancelAnimationFrame(pendingFilter);
     pendingFilter = requestAnimationFrame(() => {
-      if (input.isConnected) filter();
+      if (main.contains(input)) filter();
     });
   }
   input.addEventListener("input", event => {
     if (!event.isComposing) scheduleFilter();
   });
   input.addEventListener("compositionend", scheduleFilter);
-  filter();
+  if (fullContentReady) {
+    filter();
+  } else {
+    count.textContent = lab.newsTotal + " 条动态";
+    results.append(list(lab.news.slice(0, 8), "", true));
+    const retry = element("button", "重新加载完整动态", "archive-more");
+    retry.type = "button";
+    async function completeArchive() {
+      retry.remove();
+      count.textContent = "共 " + lab.newsTotal + " 条动态，正在加载完整列表…";
+      results.setAttribute("aria-busy", "true");
+      try {
+        await loadFullContent();
+        if (main.contains(input)) filter();
+      } catch {
+        if (!main.contains(input)) return;
+        count.textContent = "完整动态暂无法加载";
+        toolbar.after(retry);
+      } finally {
+        results.removeAttribute("aria-busy");
+      }
+    }
+    retry.addEventListener("click", completeArchive);
+    completeArchive();
+  }
 }
 
 function indexSection(title, content, href) {
@@ -313,7 +361,8 @@ function memberDirectory() {
       if (member?.photo) {
         const image = element("img");
         image.alt = "";
-        image.loading = "lazy";
+        image.loading = "eager";
+        image.decoding = "async";
         image.src = member.photo;
         photo.append(image);
       }
@@ -334,7 +383,7 @@ function memberDirectory() {
   while (nextGroup < initialCount) appendGroup(groups[nextGroup++]);
   if (nextGroup < groups.length) {
     const observer = new IntersectionObserver(entries => {
-      if (!sentinel.isConnected || !entries.some(entry => entry.isIntersecting)) return;
+      if (!main.contains(sentinel) || !entries.some(entry => entry.isIntersecting)) return;
       observer.unobserve(sentinel);
       appendGroup(groups[nextGroup++]);
       if (nextGroup < groups.length) observer.observe(sentinel);
@@ -342,7 +391,7 @@ function memberDirectory() {
         observer.disconnect();
         sentinel.remove();
       }
-    }, { rootMargin: "0px 0px 120px 0px" });
+    }, { rootMargin: scrollAheadMargin() });
     memberDirectoryObserver = observer;
     observer.observe(sentinel);
   } else {
@@ -351,7 +400,7 @@ function memberDirectory() {
   return directory;
 }
 
-const carouselTimers = [];
+const carouselCleanups = [];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const carouselPosts = {
   awards: [["qzone-40", "中国软件杯全国总决赛"], ["qzone-45", "服务外包创新创业大赛"], ["qzone-7", "江苏省大学生计算机设计大赛"]],
@@ -409,11 +458,18 @@ function featureCarousel(title, category) {
   playback.addEventListener("click", () => setPlayback(!playing));
   carousel.addEventListener("pointerenter", () => { hovering = true; });
   carousel.addEventListener("pointerleave", () => { hovering = false; });
-  carouselTimers.push(setInterval(() => {
-    if (playing && !hovering && !carousel.contains(document.activeElement) && !document.hidden) show(current + 1);
-  }, 6000));
+  let nearby = false;
+  const observer = typeof IntersectionObserver === "function" && new IntersectionObserver(([entry]) => {
+    nearby = entry.isIntersecting;
+    if (nearby && !slide.firstChild) show(current);
+  }, { rootMargin: scrollAheadMargin() });
+  if (observer) observer.observe(carousel);
+  else { nearby = true; show(current); }
+  const timer = setInterval(() => {
+    if (nearby && playing && !hovering && !carousel.contains(document.activeElement) && !document.hidden) show(current + 1);
+  }, 6000);
+  carouselCleanups.push(() => { clearInterval(timer); if (observer) observer.disconnect(); });
   setPlayback(playing);
-  show(0);
   return carousel;
 }
 
@@ -510,7 +566,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
   newsArchiveObserver = undefined;
   memberDirectoryObserver?.disconnect();
   memberDirectoryObserver = undefined;
-  for (const timer of carouselTimers.splice(0)) clearInterval(timer);
+  for (const cleanup of carouselCleanups.splice(0)) cleanup();
   const project = lab.projects.find(item => route === "project/" + encodeURIComponent(item.id));
   const newsDetail = route.startsWith("news/");
   const post = newsDetail && lab.news.find(entry => route === "news/" + encodeURIComponent(entry.id));
@@ -545,6 +601,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
           const image = element("img");
           image.alt = "动态原帖配图 " + (index + 1);
           image.loading = "lazy";
+          image.decoding = "async";
           image.referrerPolicy = "no-referrer";
           const thumbnail = element("button", "", "news-thumbnail");
           thumbnail.type = "button";
@@ -669,6 +726,7 @@ async function navigate() {
   const route = location.hash.slice(1) || "home";
   if (route === "main" && main.dataset.page) return;
   const version = ++navigationVersion;
+  main.setAttribute("aria-busy", "true");
   try {
     if (!initialContent || (route !== "home" && route !== "main")) await prepareRoute(route);
   } catch {
@@ -677,6 +735,8 @@ async function navigate() {
     main.replaceChildren();
     heading("页面暂无法加载", "请刷新页面后重试。");
     return;
+  } finally {
+    if (version === navigationVersion) main.removeAttribute("aria-busy");
   }
   if (version !== navigationVersion) return;
   if (route === "main") {
@@ -696,9 +756,10 @@ async function navigate() {
     const track = element("div", "", "navigation-track");
     const direction = Math.sign(to - from);
     const distance = compactEffects.matches ? 1 : Math.abs(to - from);
-    const addPanel = (offset = 0, font) => {
+    const addPanel = ({ offset = 0, font, keepOriginal = false } = {}) => {
       const panel = element("div", "", "navigation-panel");
-      const snapshot = main.cloneNode(true);
+      const snapshot = main.cloneNode(keepOriginal);
+      if (!keepOriginal) snapshot.append(...main.childNodes);
       snapshot.removeAttribute("id");
       snapshot.style.marginTop = offset + "px";
       if (font) snapshot.style.fontFamily = font;
@@ -706,7 +767,10 @@ async function navigate() {
       track.append(panel);
     };
     const headerBottom = siteHeader?.getBoundingClientRect().bottom ?? 0;
-    addPanel(main.getBoundingClientRect().top - Math.max(0, headerBottom), getComputedStyle(main).fontFamily);
+    addPanel({
+      offset: main.getBoundingClientRect().top - Math.max(0, headerBottom),
+      font: getComputedStyle(main).fontFamily
+    });
     activateHarmony();
     if (!compactEffects.matches) {
       for (let index = from + direction; index !== to; index += direction) {
@@ -715,7 +779,7 @@ async function navigate() {
       }
     }
     render(route);
-    addPanel();
+    addPanel({ keepOriginal: true });
     if (direction < 0) track.replaceChildren(...Array.from(track.children).reverse());
     overlay.append(track);
     document.body.append(overlay);
@@ -735,7 +799,7 @@ async function navigate() {
     };
     animation.finished.then(removeOverlay, removeOverlay);
   } else {
-    if (main.dataset.page && main.dataset.page !== route) activateHarmony();
+    if (route !== "home" || (main.dataset.page && main.dataset.page !== route)) activateHarmony();
     render(route);
   }
   window.scrollTo(0, 0);
@@ -752,7 +816,6 @@ try { saved = localStorage.getItem(key); } catch {}
 function applyTheme() {
   const dark = saved === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  theme.textContent = dark ? "☾" : "☀";
   theme.setAttribute("aria-pressed", String(dark));
   theme.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
 }
@@ -836,70 +899,98 @@ function startStarfield() {
   starfield.setAttribute("aria-hidden", "true");
   let renderer;
   try {
-      renderer = new THREE.WebGLRenderer({ canvas: starfield, alpha: true, powerPreference: "low-power" });
-  } catch {
-    // The theme background remains visible when WebGL is unavailable.
-  }
-  if (renderer) {
-    document.body.prepend(starfield);
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1800);
-    camera.position.z = 220;
-
-    const positions = new Float32Array(6000 * 3);
-    for (let index = 0; index < positions.length; index++) {
-      positions[index] = (Math.random() - 0.5) * 1200;
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const dot = document.createElement("canvas");
-    dot.width = dot.height = 32;
-    const dotContext = dot.getContext("2d");
-    dotContext.fillStyle = "#fff";
-    dotContext.beginPath();
-    dotContext.arc(16, 16, 15, 0, Math.PI * 2);
-    dotContext.fill();
-    const dotTexture = new THREE.CanvasTexture(dot);
-    const material = new THREE.PointsMaterial({
-      color: 0xffffff, map: dotTexture, size: 1.4, transparent: true, opacity: 0.68, depthWrite: false
+    renderer = new THREE.WebGLRenderer({
+      canvas: starfield, alpha: true, depth: false, stencil: false,
+      powerPreference: "low-power", failIfMajorPerformanceCaveat: true
     });
-    const stars = new THREE.Points(geometry, material);
-    scene.add(stars);
-
-    let frame;
-    let previousFrame;
-    function animate(time) {
-      frame = requestAnimationFrame(animate);
-      const interval = time - (previousFrame ?? time);
-      if (compactEffects.matches && previousFrame !== undefined && interval < 1000 / 30 - 1) return;
-      const elapsed = Math.min(interval, 64);
-      previousFrame = time;
-      stars.rotation.y += 0.0012 * elapsed * 60 / 1000;
-      stars.rotation.x += 0.0004 * elapsed * 60 / 1000;
-      renderer.render(scene, camera);
-    }
-    function syncAnimation() {
-      cancelAnimationFrame(frame);
-      previousFrame = undefined;
-      renderer.render(scene, camera);
-      if (!reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(animate);
-    }
-    function resizeStarfield() {
-      const width = Math.max(1, starfield.clientWidth);
-      const height = Math.max(1, starfield.clientHeight);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      geometry.setDrawRange(0, compactEffects.matches ? 2200 : 6000);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactEffects.matches ? 1 : 1.5));
-      renderer.setSize(width, height, false);
-      syncAnimation();
-    }
-    window.addEventListener("resize", resizeStarfield);
-    compactEffects.addEventListener("change", resizeStarfield);
-    document.addEventListener("visibilitychange", syncAnimation);
-    reducedMotion.addEventListener("change", syncAnimation);
-    resizeStarfield();
+  } catch {
+    return; // Keep the CSS starfield when hardware acceleration is unavailable.
   }
+  document.body.prepend(starfield);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1800);
+  camera.position.z = 220;
+
+  const positions = new Float32Array(6000 * 3);
+  for (let index = 0; index < positions.length; index++) {
+    positions[index] = (Math.random() - 0.5) * 1200;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const dot = document.createElement("canvas");
+  dot.width = dot.height = 32;
+  const dotContext = dot.getContext("2d");
+  dotContext.fillStyle = "#fff";
+  dotContext.beginPath();
+  dotContext.arc(16, 16, 15, 0, Math.PI * 2);
+  dotContext.fill();
+  const dotTexture = new THREE.CanvasTexture(dot);
+  const material = new THREE.PointsMaterial({
+    color: 0xffffff, map: dotTexture, size: 1.4, transparent: true, opacity: 0.68, depthWrite: false
+  });
+  const stars = new THREE.Points(geometry, material);
+  scene.add(stars);
+
+  let frame;
+  let previousFrame;
+  function animate(time) {
+    frame = requestAnimationFrame(animate);
+    const interval = time - (previousFrame ?? time);
+    if (compactEffects.matches && previousFrame !== undefined && interval < 1000 / 30 - 1) return;
+    const elapsed = Math.min(interval, 64);
+    previousFrame = time;
+    stars.rotation.y += 0.0012 * elapsed * 60 / 1000;
+    stars.rotation.x += 0.0004 * elapsed * 60 / 1000;
+    renderer.render(scene, camera);
+  }
+  let contextLost = false;
+  function syncAnimation() {
+    cancelAnimationFrame(frame);
+    previousFrame = undefined;
+    if (contextLost || document.hidden) return;
+    renderer.render(scene, camera);
+    document.documentElement.classList.add("stars-ready");
+    if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  }
+  let previousWidth, previousHeight, previousRatio, previousCount;
+  function resizeStarfield() {
+    const width = Math.max(1, starfield.clientWidth);
+    const height = Math.max(1, starfield.clientHeight);
+    const ratio = Math.min(window.devicePixelRatio || 1, compactEffects.matches ? 1 : 1.5);
+    const count = compactEffects.matches ? 2200 : 6000;
+    if (width === previousWidth && height === previousHeight && ratio === previousRatio && count === previousCount) return;
+    previousWidth = width;
+    previousHeight = height;
+    previousRatio = ratio;
+    previousCount = count;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    geometry.setDrawRange(0, count);
+    renderer.setDrawingBufferSize(width, height, ratio);
+    syncAnimation();
+  }
+  let pendingResize;
+  function scheduleResize() {
+    if (pendingResize) return;
+    pendingResize = requestAnimationFrame(() => {
+      pendingResize = undefined;
+      resizeStarfield();
+    });
+  }
+  starfield.addEventListener("webglcontextlost", () => {
+    contextLost = true;
+    cancelAnimationFrame(frame);
+    document.documentElement.classList.remove("stars-ready");
+  });
+  starfield.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    syncAnimation();
+  });
+  window.addEventListener("resize", scheduleResize);
+  compactEffects.addEventListener("change", scheduleResize);
+  document.addEventListener("visibilitychange", syncAnimation);
+  reducedMotion.addEventListener("change", syncAnimation);
+  resizeStarfield();
 }
 
 function afterFirstPaint(action) {
@@ -909,6 +1000,12 @@ function afterFirstPaint(action) {
   }));
 }
 afterFirstPaint(() => {
-  loadScript("three-r128.min.js").then(startStarfield).catch(() => {});
+  function loadStarfield() {
+    if (reducedMotion.matches) return;
+    reducedMotion.removeEventListener("change", loadStarfield);
+    loadScript("three-r128.min.js").then(startStarfield).catch(() => {});
+  }
+  reducedMotion.addEventListener("change", loadStarfield);
+  loadStarfield();
   loadHarmony();
 });

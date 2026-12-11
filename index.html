@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StackFarm软件创新实验室</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<script>
+try {
+  if (localStorage.getItem("lab-color-theme") === "dark") document.documentElement.dataset.theme = "dark";
+} catch {}
+</script>
+<link rel="stylesheet" href="styles.css?v=5">
 <script defer src="home-content.js?v=2"></script>
-<script defer src="site.js?v=4"></script>
+<script defer src="site.js?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-header">
   <div class="shell masthead">
     <a class="identity" href="#home">
-      <img class="lab-mark" src="StackFarm-logo-transparent.png" alt="" width="56" height="56">
+      <img class="lab-mark" src="assets/images/stackfarm-header.png" alt="" width="56" height="56">
       <span><strong data-name>StackFarm软件创新实验室</strong><small>金陵科技学院</small></span>
     </a>
     <nav aria-label="主导航">
@@ -29,7 +34,10 @@
 <main class="shell" id="main" tabindex="-1">
   <header class="page-heading home-hero">
     <div class="hero-content">
-      <h1>StackFarm 软件创新实验室</h1>
+      <!-- home-intro:start -->
+      <h1><span>StackFarm</span><span>软件创新实验室</span></h1>
+      <p>StackFarm 软件创新实验室是金陵科技学院软件工程学院的学生创新实践团队。实验室由 2011 年洪蕾老师带领学生创建的软件创新工作室发展而来，2019 年采用现名。师生通过软件项目开发、开源协作和学科竞赛开展工程实践。</p>
+      <!-- home-intro:end -->
       <div class="hero-actions">
         <a class="hero-action primary" href="#research">探索研发项目</a>
         <a class="hero-action" href="#publications">查看竞赛成果</a>
@@ -37,12 +45,34 @@
     </div>
   </header>
 </main>
+<script>
+{
+  const section = location.hash.slice(1).split("/")[0];
+  const nav = Array.from(document.querySelectorAll("nav a")).find(a => a.hash === "#" + section);
+  const title = section === "project" ? "研发项目" : nav?.textContent;
+  if (title && section !== "home") {
+    const header = document.querySelector("#main header");
+    const heading = document.createElement("h1");
+    heading.textContent = title;
+    header.className = "page-heading";
+    header.replaceChildren(heading);
+  }
+}
+</script>
 <footer class="site-footer">
   <div class="shell footer">
     <span data-name>StackFarm软件创新实验室</span><a href="#about">关于实验室 →</a>
     <a href="https://user.qzone.qq.com/3597948372">官方 QQ：3597948372</a>
   </div>
 </footer>
-<button class="theme" type="button" aria-label="深色模式" aria-pressed="false" hidden></button>
+<button class="theme" type="button" aria-label="切换到深色模式" aria-pressed="false" hidden>
+  <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+  </svg>
+  <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M20.4 14.5A8.7 8.7 0 0 1 9.5 3.6a8.7 8.7 0 1 0 10.9 10.9Z"/>
+  </svg>
+</button>
 </body>
 </html>

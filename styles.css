@@ -23,22 +23,19 @@
 :is(.site-header, .site-footer) { background: transparent !important; }
 html { background: var(--paper); }
 body { isolation: isolate; }
-.theme-particles { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; mix-blend-mode: difference; }
+.theme-particles, body::before { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; mix-blend-mode: difference; }
+/* Visible from first paint, and on devices without hardware WebGL. */
+body::before {
+  content: "";
+  background-image:
+    radial-gradient(circle at 23px 31px, #fff9 .7px, transparent 1.3px),
+    radial-gradient(circle at 67px 19px, #fff5 .5px, transparent 1px),
+    radial-gradient(circle at 31px 57px, #fffb 1px, transparent 1.7px),
+    radial-gradient(circle at 41px 13px, #fff6 .6px, transparent 1.1px);
+  background-size: 113px 97px, 61px 83px, 223px 257px, 137px 71px;
+}
+.stars-ready body::before { content: none; }
 * { box-sizing: border-box; }
-@font-face {
-  font-family: "HarmonyOS Sans SC";
-  src: url("assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-display: block;
-}
-
-@font-face {
-  font-family: "HarmonyOS Sans SC";
-  src: url("assets/fonts/HarmonyOS_Sans_SC_Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-display: block;
-}
-
 :root { --system-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink); background: var(--paper); font: 16px/1.75 var(--system-font); }
 :root.harmony-ready body { font-family: "HarmonyOS Sans SC", var(--system-font); }
@@ -82,7 +79,7 @@ h1, h2, h3 { line-height: 1.3; }
 .page-heading { text-align: center; margin: 0 auto; padding-block: clamp(43px, 7vw, 77px) 36px; }
 .page-heading h1 { font-size: clamp(1.9rem, 5vw, 3.1rem); text-wrap: balance; letter-spacing: -.04em; }
 .page-heading p { max-width: 44em; margin: 16px auto 0; color: var(--muted); }
-main[data-page="home"] { width: min(94%, 1440px); }
+main[data-page="home"], main:has(> .home-hero) { width: min(94%, 1440px); }
 .home-hero { padding: clamp(28px, 5vw, 72px) 12px clamp(28px, 5vw, 72px); }
 .home-hero h1 { display: flex; justify-content: center; flex-wrap: wrap; column-gap: .12em; font-size: clamp(2rem, 5.5vw, 5rem); line-height: 1.2; overflow-wrap: normal; }
 .home-hero h1 span { display: inline-block; }
@@ -141,9 +138,17 @@ main[data-page="home"] .entry p:not(.news-date) { display: -webkit-box; -webkit-
 }
 .footer { justify-content: center; text-align: center; padding-block: 36px 65px; }
 .theme { position: fixed; z-index: 1; bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.theme:not([hidden]) { display: grid; place-items: center; padding: 0; }
+.theme svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.theme-moon, :root[data-theme="dark"] .theme-sun { display: none; }
+:root[data-theme="dark"] .theme-moon { display: block; }
 @media (max-width: 680px) {
   .shell, .masthead { width: calc(100% - 32px); }
-  main[data-page="home"] { width: calc(100% - 32px); }
+  main[data-page="home"], main:has(> .home-hero) { width: calc(100% - 32px); }
+  .masthead { gap: 8px; padding-block: 12px 0; }
+  .masthead nav { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .masthead nav a { display: grid; place-items: center; min-height: 44px; padding: 4px 0; }
+  .site-header { padding-bottom: 8px; }
   .highlights, .feature:first-child, .project-grid, main[data-page="home"] .entries { grid-template-columns: 1fr; }
   .feature .feature-art { height: auto; }
   .home-hero { padding-inline: 0; }
@@ -194,8 +199,8 @@ main[data-page^="news/"] {
 .news-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; margin-top: 24px; }
 .news-gallery figure { margin: 0; }
 .news-gallery img { width: 100%; border-radius: 12px; }
-.news-thumbnail { width: 100%; border: 0; padding: 0; background: transparent; cursor: zoom-in; }
-.news-thumbnail img { display: block; }
+.news-thumbnail { width: 100%; aspect-ratio: 16 / 10; border: 0; padding: 0; background: transparent; cursor: zoom-in; }
+.news-thumbnail img { display: block; height: 100%; object-fit: contain; }
 .news-viewer { width: min(94vw, 1400px); max-height: 94dvh; padding: 12px; border: 0; outline: none; background: transparent; color: #fff; }
 .news-viewer::backdrop { background: rgb(0 0 0 / 82%); }
 .news-viewer-stage { display: grid; place-items: center; height: min(76dvh, 950px); touch-action: pan-y pinch-zoom; }
@@ -319,6 +324,7 @@ main[data-page^="news/"] {
 .achievement-filters button:focus-visible { outline: none; text-decoration: underline; text-underline-offset: .25em; }
 .achievement-filters button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
 .member-directory { display: grid; gap: 28px; }
+.member-group > h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.35; }
 .member-load-sentinel { height: 1px; margin-top: -28px; }
 .member-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 14px; padding: 0; margin: 12px 0 0; list-style: none; }
 .member-card { min-width: 0; }
