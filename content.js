@@ -434,16 +434,34 @@ window.labContent = {
   "memberProfiles": {
     "memoirscore": [
       {
+        "name": "周珩",
+        "year": "25届",
+        "email": "2482911768@qq.com",
+        "photo": "assets/images/members/memoirscore-slot-1.jpg"
+      },
+      {
+        "name": "李京儒",
+        "year": "24届",
+        "email": "leamonlee04@gmail.com",
+        "photo": "assets/images/members/memoirscore-slot-2.jpg"
+      },
+      {
+        "name": "吕怡乐",
+        "year": "25级",
+        "email": "3183199110@qq.com",
+        "photo": "assets/images/members/memoirscore-slot-3.jpg"
+      },
+      {
         "name": "王站晖",
         "year": "26届",
         "email": "zhanhuiwang0716@gmail.com",
         "photo": "assets/images/members/memoirscore-1.jpg"
       },
       {
-        "name": "孙家栋",
+        "name": "张竞元",
         "year": "26届",
-        "email": "3430892329@qq.com",
-        "photo": "assets/images/members/memoirscore-3.jpg"
+        "email": "zavienne17@gmail.com",
+        "photo": "assets/images/members/memoirscore-slot-5.jpg"
       },
       {
         "name": "王韵媛",
@@ -452,10 +470,22 @@ window.labContent = {
         "photo": "assets/images/members/memoirscore-2.jpg"
       },
       {
+        "name": "孙家栋",
+        "year": "26届",
+        "email": "3430892329@qq.com",
+        "photo": "assets/images/members/memoirscore-3.jpg"
+      },
+      {
         "name": "葛家诚",
         "year": "26届",
         "email": "340086994@qq.com",
         "photo": "assets/images/members/memoirscore-4.jpg"
+      },
+      {
+        "name": "李星佳",
+        "year": "25届",
+        "email": "1328204344@qq.com",
+        "photo": "assets/images/members/memoirscore-slot-6.jpg"
       }
     ],
     "documind": [
@@ -568,16 +598,16 @@ window.labContent = {
         "photo": "assets/images/members/conveyor-control-1.jpg"
       },
       {
-        "name": "魏子繁",
-        "year": "26届",
-        "email": "1703332466@qq.com",
-        "photo": "assets/images/members/conveyor-control-2.jpg"
-      },
-      {
         "name": "赵淮婷",
         "year": "26届",
         "email": "zhaoxiaoxianZHT@163.com",
         "photo": "assets/images/members/conveyor-control-4.jpg"
+      },
+      {
+        "name": "魏子繁",
+        "year": "26届",
+        "email": "1703332466@qq.com",
+        "photo": "assets/images/members/conveyor-control-2.jpg"
       },
       {
         "name": "俞钟毓",

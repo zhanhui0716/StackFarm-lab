@@ -93,6 +93,7 @@ async function prepareRoute(route) {
 }
 const main = document.querySelector("main");
 const navLinks = [...document.querySelectorAll("nav a")];
+const compactEffects = matchMedia("(max-width: 680px), (pointer: coarse)");
 const collections = {
   get people() { return ["团队", lab.people]; },
   get publications() { return ["成果", lab.publications]; },
@@ -203,6 +204,7 @@ function achievements(previewLimit) {
 }
 
 let newsSearchIndex;
+let newsArchiveObserver;
 function newsArchive(previewLimit) {
   const toolbar = element("div", "", "archive-toolbar");
   const label = element("label", "搜索动态");
@@ -237,7 +239,38 @@ function newsArchive(previewLimit) {
       entries = newsSearchIndex.filter(item => item.text.includes(query)).map(item => item.entry);
     }
     count.textContent = entries.length + " 条动态";
-    results.replaceChildren(list(entries, "没有找到匹配的动态。", true));
+    newsArchiveObserver?.disconnect();
+    newsArchiveObserver = undefined;
+    if (!entries.length) {
+      results.replaceChildren(list([], "没有找到匹配的动态。", true));
+      return;
+    }
+    const pageSize = 16;
+    const visible = list(entries.slice(0, pageSize), "", true);
+    results.replaceChildren(visible);
+    if (entries.length <= pageSize) return;
+    let next = pageSize;
+    const more = element("button", "加载更多动态", "archive-more");
+    more.type = "button";
+    results.append(more);
+    function appendPage() {
+      if (!more.isConnected) return;
+      const page = list(entries.slice(next, next + pageSize), "", true);
+      visible.append(...page.children);
+      next += pageSize;
+      if (next >= entries.length) {
+        newsArchiveObserver?.disconnect();
+        newsArchiveObserver = undefined;
+        more.remove();
+      }
+    }
+    more.addEventListener("click", appendPage);
+    if (typeof IntersectionObserver === "function") {
+      newsArchiveObserver = new IntersectionObserver(records => {
+        if (records.some(record => record.isIntersecting)) appendPage();
+      }, { rootMargin: "0px 0px 150px 0px" });
+      newsArchiveObserver.observe(more);
+    }
   }
   function scheduleFilter() {
     cancelAnimationFrame(pendingFilter);
@@ -473,6 +506,8 @@ function createNewsViewer(images) {
 }
 
 function render(route = location.hash.slice(1) || "home", previewLimit) {
+  newsArchiveObserver?.disconnect();
+  newsArchiveObserver = undefined;
   memberDirectoryObserver?.disconnect();
   memberDirectoryObserver = undefined;
   for (const timer of carouselTimers.splice(0)) clearInterval(timer);
@@ -660,7 +695,7 @@ async function navigate() {
     overlay.setAttribute("aria-hidden", "true");
     const track = element("div", "", "navigation-track");
     const direction = Math.sign(to - from);
-    const distance = Math.abs(to - from);
+    const distance = compactEffects.matches ? 1 : Math.abs(to - from);
     const addPanel = (offset = 0, font) => {
       const panel = element("div", "", "navigation-panel");
       const snapshot = main.cloneNode(true);
@@ -673,9 +708,11 @@ async function navigate() {
     const headerBottom = siteHeader?.getBoundingClientRect().bottom ?? 0;
     addPanel(main.getBoundingClientRect().top - Math.max(0, headerBottom), getComputedStyle(main).fontFamily);
     activateHarmony();
-    for (let index = from + direction; index !== to; index += direction) {
-      render(navRoutes[index], 8);
-      addPanel();
+    if (!compactEffects.matches) {
+      for (let index = from + direction; index !== to; index += direction) {
+        render(navRoutes[index], 8);
+        addPanel();
+      }
     }
     render(route);
     addPanel();
@@ -799,7 +836,7 @@ function startStarfield() {
   starfield.setAttribute("aria-hidden", "true");
   let renderer;
   try {
-      renderer = new THREE.WebGLRenderer({ canvas: starfield, alpha: true });
+      renderer = new THREE.WebGLRenderer({ canvas: starfield, alpha: true, powerPreference: "low-power" });
   } catch {
     // The theme background remains visible when WebGL is unavailable.
   }
@@ -832,12 +869,14 @@ function startStarfield() {
     let frame;
     let previousFrame;
     function animate(time) {
-      const elapsed = previousFrame === undefined ? 0 : Math.min(time - previousFrame, 50);
+      frame = requestAnimationFrame(animate);
+      const interval = time - (previousFrame ?? time);
+      if (compactEffects.matches && previousFrame !== undefined && interval < 1000 / 30 - 1) return;
+      const elapsed = Math.min(interval, 64);
       previousFrame = time;
       stars.rotation.y += 0.0012 * elapsed * 60 / 1000;
       stars.rotation.x += 0.0004 * elapsed * 60 / 1000;
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
     }
     function syncAnimation() {
       cancelAnimationFrame(frame);
@@ -850,11 +889,13 @@ function startStarfield() {
       const height = Math.max(1, starfield.clientHeight);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      geometry.setDrawRange(0, compactEffects.matches ? 2200 : 6000);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactEffects.matches ? 1 : 1.5));
       renderer.setSize(width, height, false);
       syncAnimation();
     }
     window.addEventListener("resize", resizeStarfield);
+    compactEffects.addEventListener("change", resizeStarfield);
     document.addEventListener("visibilitychange", syncAnimation);
     reducedMotion.addEventListener("change", syncAnimation);
     resizeStarfield();
