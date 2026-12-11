@@ -239,7 +239,7 @@ window.labContent = {
     {
       "title": "DocuMind 智能文档处理平台项目组",
       "meta": "2026年11月核心项目推进会记录",
-      "description": "廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦。",
+      "description": "廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦、孟骁焓。",
       "projects": [
         "documind"
       ],
@@ -248,7 +248,7 @@ window.labContent = {
     {
       "title": "物联网病虫害识别与精准施策项目组",
       "meta": "2026年11月核心项目推进会记录",
-      "description": "任远、赵璨瑜、周子睿、杨赵一诺、吴玉婷、蒋欣然、张馨月。",
+      "description": "任远、赵璨瑜、周子睿、杨赵一诺、蒋欣然、康子宸、吴玉婷、张馨月、马跃阳。",
       "projects": [
         "agri-iot"
       ],
@@ -257,7 +257,7 @@ window.labContent = {
     {
       "title": "开源 AI 教学实训智能体项目组",
       "meta": "2026年11月核心项目推进会记录",
-      "description": "罗文灿、王达、杨红、张瑜涵、张瑞、康子宸、梦骁焓。",
+      "description": "罗文灿、王达、杨红、张瑜涵、张瑞。",
       "projects": [
         "teaching-agent"
       ],
@@ -266,7 +266,7 @@ window.labContent = {
     {
       "title": "传送带智能控制系统项目组",
       "meta": "2026年11月核心项目推进会记录",
-      "description": "时贝特、吴佳俊、魏子繁、黄佳豪、罗悦、俞钟毓、赵淮婷。",
+      "description": "时贝特、吴佳俊、赵淮婷、魏子繁、黄佳豪、罗悦、俞钟毓。",
       "projects": [
         "conveyor-control"
       ],
