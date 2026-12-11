@@ -436,7 +436,7 @@ window.labContent = {
       {
         "name": "周珩",
         "year": "25届",
-        "email": "2482911768@qq.com",
+        "email": "zhspark@gmail.com",
         "photo": "assets/images/members/memoirscore-slot-1.jpg"
       },
       {
@@ -464,6 +464,12 @@ window.labContent = {
         "photo": "assets/images/members/memoirscore-slot-5.jpg"
       },
       {
+        "name": "李星佳",
+        "year": "25届",
+        "email": "1328204344@qq.com",
+        "photo": "assets/images/members/memoirscore-slot-6.jpg"
+      },
+      {
         "name": "王韵媛",
         "year": "26届",
         "email": "3803229937@qq.com",
@@ -480,15 +486,27 @@ window.labContent = {
         "year": "26届",
         "email": "340086994@qq.com",
         "photo": "assets/images/members/memoirscore-4.jpg"
-      },
-      {
-        "name": "李星佳",
-        "year": "25届",
-        "email": "1328204344@qq.com",
-        "photo": "assets/images/members/memoirscore-slot-6.jpg"
       }
     ],
     "documind": [
+      {
+        "name": "廖思杰",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "祝煜辉",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "张峻炜",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
       {
         "name": "刘浃朵",
         "year": "26届",
@@ -521,6 +539,24 @@ window.labContent = {
       }
     ],
     "agri-iot": [
+      {
+        "name": "任远",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "赵璨瑜",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "周子睿",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
       {
         "name": "杨赵一诺",
         "year": "26届",
@@ -598,6 +634,12 @@ window.labContent = {
         "photo": "assets/images/members/conveyor-control-1.jpg"
       },
       {
+        "name": "吴佳俊",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
         "name": "赵淮婷",
         "year": "26届",
         "email": "zhaoxiaoxianZHT@163.com",
@@ -608,6 +650,18 @@ window.labContent = {
         "year": "26届",
         "email": "1703332466@qq.com",
         "photo": "assets/images/members/conveyor-control-2.jpg"
+      },
+      {
+        "name": "黄佳豪",
+        "year": "",
+        "email": "",
+        "photo": ""
+      },
+      {
+        "name": "罗悦",
+        "year": "",
+        "email": "",
+        "photo": ""
       },
       {
         "name": "俞钟毓",
