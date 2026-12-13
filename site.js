@@ -1,65 +1,6 @@
 const initialContent = window.labContent;
 const lab = initialContent || { name: document.title, news: [], projects: [], people: [], publications: [] };
 let homeNews = lab.news;
-const fontRoot = document.documentElement;
-let harmonyLoaded = false;
-let harmonyScrollFrame;
-let harmonyHeroObserver;
-function activateHarmony() {
-  if (!harmonyLoaded || fontRoot.classList.contains("harmony-ready")) return;
-  fontRoot.classList.add("harmony-ready");
-  window.removeEventListener("scroll", checkHarmonyScroll);
-  harmonyHeroObserver?.disconnect();
-}
-
-function checkHarmonyScroll() {
-  if (!harmonyLoaded || harmonyScrollFrame) return;
-  harmonyScrollFrame = requestAnimationFrame(() => {
-    harmonyScrollFrame = undefined;
-    if (fontRoot.classList.contains("harmony-ready")) return;
-    const hero = main.querySelector(".home-hero");
-    if (hero && (window.scrollY <= 0 || hero.getBoundingClientRect().bottom > 1)) return;
-    // A navigation can finish before slow font downloads. Keep the current
-    // reading position when the two weights become ready on that route.
-    const anchor = window.scrollY > 0
-      ? document.elementFromPoint(window.innerWidth / 2, Math.min(48, window.innerHeight / 2))
-      : null;
-    const previousTop = anchor?.getBoundingClientRect().top;
-    activateHarmony();
-    if (anchor && previousTop !== undefined) {
-      const delta = anchor.getBoundingClientRect().top - previousTop;
-      if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: "instant" });
-    }
-  });
-}
-
-async function loadHarmonyFace(weight, style) {
-  const url = "assets/fonts/HarmonyOS_Sans_SC_" + style + ".ttf";
-  let source = 'url("' + url + '")';
-  if (location.protocol === "https:" || location.protocol === "http:") {
-    const response = await fetch(url, { priority: "low" });
-    if (!response.ok) throw new Error("字体加载失败");
-    source = await response.arrayBuffer();
-  }
-  return new FontFace("HarmonyOS Sans SC", source, { weight }).load();
-}
-
-function loadHarmony() {
-  if (!document.fonts) return;
-  Promise.all([
-    loadHarmonyFace("400", "Regular"),
-    loadHarmonyFace("700", "Bold")
-  ]).then(faces => {
-    for (const face of faces) document.fonts.add(face);
-    harmonyLoaded = true;
-    const hero = main.querySelector(".home-hero");
-    if (hero && typeof IntersectionObserver === "function") {
-      harmonyHeroObserver = new IntersectionObserver(checkHarmonyScroll);
-      harmonyHeroObserver.observe(hero);
-    } else if (hero) window.addEventListener("scroll", checkHarmonyScroll, { passive: true });
-    checkHarmonyScroll();
-  }).catch(() => {});
-}
 const scripts = new Map();
 function loadScript(url) {
   if (!scripts.has(url)) {
@@ -81,7 +22,7 @@ let fullContentReady = false;
 let sectionContentReady = false;
 async function loadFullContent() {
   if (fullContentReady) return;
-  await loadScript("content.js");
+  await loadScript("content.js?v=20261213");
   const content = window.labContent;
   if (!Array.isArray(content?.news) || !Array.isArray(content?.projects) || !content.projects.length) {
     throw new Error("网站完整内容不可用");
@@ -97,7 +38,7 @@ async function prepareRoute(route) {
     await loadFullContent();
   } else if (!sectionContentReady) {
     try {
-      await loadScript("section-content.js?v=2");
+      await loadScript("section-content.js?v=20261213");
       if (!Array.isArray(window.labSectionContent?.projects)) throw new Error("栏目内容不可用");
       if (!fullContentReady) Object.assign(lab, window.labSectionContent);
       sectionContentReady = true;
@@ -404,8 +345,8 @@ const carouselCleanups = [];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const carouselPosts = {
   awards: [["qzone-40", "中国软件杯全国总决赛"], ["qzone-45", "服务外包创新创业大赛"], ["qzone-7", "江苏省大学生计算机设计大赛"]],
-  software: [["qzone-10", "多项目研发研讨会"], ["qzone-11", "智能科技项目研讨"], ["qzone-12", "学生团队汇报项目进展"]],
-  team: [["qzone-2", "新学期第一次组会"], ["qzone-33", "科技社与开放原子开源社团建"], ["qzone-41", "实验室年度总结表彰大会"]]
+  software: [["project-meeting-2026-12-09", "项目进展与参赛准备组会"], ["qzone-10", "多项目研发研讨会"], ["qzone-11", "智能科技项目研讨"], ["qzone-12", "学生团队汇报项目进展"]],
+  team: [["open-source-summer-2026-12-04", "开源之夏校园行"], ["qzone-2", "新学期第一次组会"], ["qzone-33", "科技社与开放原子开源社团建"], ["qzone-41", "实验室年度总结表彰大会"]]
 };
 
 function featureCarousel(title, category) {
@@ -429,23 +370,34 @@ function featureCarousel(title, category) {
     return {id, caption, urls};
   });
   let current = 0;
+  let pendingImage;
   let playing = !reducedMotion.matches;
   let hovering = false;
   function show(index) {
     current = (index + slides.length) % slides.length;
     const item = slides[current];
-    slide.href = "#news/" + item.id;
-    caption.textContent = item.caption;
     const image = element("img");
+    pendingImage = image;
     image.alt = "";
+    image.decoding = "async";
     image.referrerPolicy = "no-referrer";
+    function present() {
+      if (pendingImage !== image) return;
+      slide.href = "#news/" + item.id;
+      caption.textContent = item.caption;
+      slide.replaceChildren(image, caption);
+    }
     let photo = 0;
     function tryPhoto() {
+      if (pendingImage !== image) return;
       if (photo < item.urls.length) image.src = item.urls[photo++];
-      else image.hidden = true;
+      else if (!slide.firstChild) {
+        image.hidden = true;
+        present();
+      }
     }
     image.addEventListener("error", tryPhoto);
-    slide.replaceChildren(image, caption);
+    image.addEventListener("load", present, { once: true });
     tryPhoto();
   }
   function setPlayback(value) {
@@ -463,12 +415,19 @@ function featureCarousel(title, category) {
     nearby = entry.isIntersecting;
     if (nearby && !slide.firstChild) show(current);
   }, { rootMargin: scrollAheadMargin() });
-  if (observer) observer.observe(carousel);
-  else { nearby = true; show(current); }
+  function startCarousel() {
+    if (observer) observer.observe(carousel);
+    else { nearby = true; show(current); }
+  }
+  startCarousel();
   const timer = setInterval(() => {
     if (nearby && playing && !hovering && !carousel.contains(document.activeElement) && !document.hidden) show(current + 1);
   }, 6000);
-  carouselCleanups.push(() => { clearInterval(timer); if (observer) observer.disconnect(); });
+  carouselCleanups.push(() => {
+    pendingImage = undefined;
+    clearInterval(timer);
+    if (observer) observer.disconnect();
+  });
   setPlayback(playing);
   return carousel;
 }
@@ -674,7 +633,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
     fontCredit.append(" © 2021 Huawei Device Co., Ltd. ", link("查看字体许可全文", "assets/fonts/LICENSE.txt"));
     indexSection("字体许可", fontCredit);
   } else {
-    const hero = heading(lab.name, lab.intro);
+    const hero = heading(lab.name, lab.homeIntro || lab.intro);
     hero.className += " home-hero";
     if (lab.name.startsWith("StackFarm")) {
       hero.querySelector("h1").replaceChildren(
@@ -704,6 +663,14 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       feature.append(picture, copy);
       highlights.append(feature);
     }
+    const explore = element("button", "", "scroll-cue");
+    explore.type = "button";
+    explore.setAttribute("aria-label", "向下浏览实验室亮点");
+    explore.addEventListener("click", () => {
+      highlights.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth" });
+      highlights.querySelector("a")?.focus({ preventScroll: true });
+    });
+    hero.append(explore);
     main.append(highlights);
     indexSection("近期动态", list(homeNews.slice(0, 3), "暂无动态。", true), "#news");
   }
@@ -721,6 +688,27 @@ if (siteHeader && typeof ResizeObserver === "function") {
 const navRoutes = navLinks.map(item => item.hash.slice(1));
 let navigationOverlay;
 let navigationAnimation;
+// Use artwork rendered from the original fonts only until both weights arrive.
+// Unknown or edited copy always displays its actual text.
+function prepareFirstPaint() {
+  const root = document.documentElement;
+  if (!root.classList.contains("font-pending") && !root.classList.contains("preview-type")) return;
+  if (window.homeType && CSS.supports("mask-image", "linear-gradient(black, black)")) {
+    for (const node of document.querySelectorAll(".masthead strong, .masthead small, .masthead nav a, #main .home-hero h1 span, #main .hero-action, #main .home-hero p")) {
+      const layouts = window.homeType[node.textContent];
+      if (!layouts) continue;
+      layouts.forEach(({ width, height, mask }, index) => {
+        node.style.setProperty("--art-" + index, "url(" + mask + ")");
+        node.style.setProperty("--width-" + index, width + "em");
+        node.style.setProperty("--height-" + index, height + "em");
+      });
+      node.classList.add("type-preview");
+    }
+    root.classList.add("preview-type");
+  }
+  window.revealPage?.();
+}
+
 let navigationVersion = 0;
 async function navigate() {
   const route = location.hash.slice(1) || "home";
@@ -771,7 +759,6 @@ async function navigate() {
       offset: main.getBoundingClientRect().top - Math.max(0, headerBottom),
       font: getComputedStyle(main).fontFamily
     });
-    activateHarmony();
     if (!compactEffects.matches) {
       for (let index = from + direction; index !== to; index += direction) {
         render(navRoutes[index], 8);
@@ -799,9 +786,12 @@ async function navigate() {
     };
     animation.finished.then(removeOverlay, removeOverlay);
   } else {
-    if (route !== "home" || (main.dataset.page && main.dataset.page !== route)) activateHarmony();
     render(route);
   }
+  prepareFirstPaint();
+  const selected = navLinks.findIndex(item => item.hasAttribute("aria-current"));
+  const nav = siteHeader.querySelector("nav");
+  nav.style.setProperty("--selected", Math.max(0, selected));
   window.scrollTo(0, 0);
   if (slide) navigationOverlay.style.top = Math.max(0, siteHeader?.getBoundingClientRect().bottom ?? 0) + "px";
   main.focus({ preventScroll: true });
@@ -809,89 +799,130 @@ async function navigate() {
 window.addEventListener("hashchange", navigate);
 navigate();
 
+// Leave edge swipes to the browser and vertical gestures to native scrolling.
+let sectionSwipe;
+document.addEventListener("touchstart", event => {
+  sectionSwipe = undefined;
+  if (!compactEffects.matches || event.touches.length !== 1 || navigationAnimation ||
+      main.hasAttribute("aria-busy") || window.visualViewport?.scale > 1 ||
+      event.target.closest("dialog, input, textarea, select, button, [contenteditable]")) return;
+  const touch = event.touches[0];
+  if (touch.clientX < 24 || touch.clientX > innerWidth - 24) return;
+  const index = navLinks.findIndex(link => link.hasAttribute("aria-current"));
+  if (index >= 0) sectionSwipe = { x: touch.clientX, y: touch.clientY, index, version: navigationVersion };
+}, { passive: true });
+
+document.addEventListener("touchmove", event => {
+  if (!sectionSwipe) return;
+  const touch = event.touches[0];
+  const dx = Math.abs(touch.clientX - sectionSwipe.x);
+  const dy = Math.abs(touch.clientY - sectionSwipe.y);
+  if (dy > 12 && dy > dx) sectionSwipe = undefined;
+}, { passive: true });
+
+document.addEventListener("touchcancel", () => { sectionSwipe = undefined; });
+document.addEventListener("touchend", event => {
+  const start = sectionSwipe;
+  sectionSwipe = undefined;
+  if (!start || event.touches.length || start.version !== navigationVersion ||
+      !window.getSelection()?.isCollapsed) return;
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - start.x;
+  const dy = touch.clientY - start.y;
+  const threshold = Math.min(90, Math.max(50, innerWidth * .15));
+  if (Math.abs(dx) < threshold || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  const next = navRoutes[start.index + (dx < 0 ? 1 : -1)];
+  if (!next) return;
+  if (event.cancelable) event.preventDefault();
+  location.hash = next;
+}, { passive: false });
+
 const theme = document.querySelector(".theme");
-const key = "lab-color-theme";
-let saved;
-try { saved = localStorage.getItem(key); } catch {}
-function applyTheme() {
-  const dark = saved === "dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+function updateThemeButton(mode) {
+  const dark = mode === "dark";
+  theme.dataset.theme = dark ? "dark" : "light";
   theme.setAttribute("aria-pressed", String(dark));
   theme.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
 }
 theme.addEventListener("click", async () => {
   theme.disabled = true;
-  saved = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem(key, saved); } catch {}
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    applyTheme();
+  const root = document.documentElement;
+  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+  updateThemeButton(nextTheme);
+  const apply = () => { root.dataset.theme = nextTheme; };
+  if (reducedMotion.matches || !document.startViewTransition) {
+    apply();
     theme.disabled = false;
     return;
   }
 
+  navigationAnimation?.cancel();
+  navigationOverlay?.remove();
   const bounds = theme.getBoundingClientRect();
   const x = bounds.left + bounds.width / 2;
   const y = bounds.top + bounds.height / 2;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const root = document.documentElement;
+  const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
   root.style.setProperty("--theme-origin", x + "px " + y + "px");
-  navigationAnimation?.cancel();
-  navigationOverlay?.remove();
-  const background = element("div", "", "theme-ripple-overlay");
-  const content = element("div", "", "theme-ripple-content");
-  const sources = [siteHeader, main, document.querySelector(".site-footer")].filter(Boolean);
-  let ripple;
-  function finishRipple() {
-    if (ripple?.playState === "running") ripple.finish();
-  }
+  root.style.setProperty("--theme-radius", radius + "px");
+  let transition;
+  const skip = () => transition?.skipTransition();
   try {
-    background.dataset.theme = content.dataset.theme = saved;
-    background.setAttribute("aria-hidden", "true");
-    content.setAttribute("aria-hidden", "true");
-    content.inert = true;
-    for (const source of sources) {
-      const rect = source.getBoundingClientRect();
-      const top = Math.max(0, rect.top);
-      const bottom = Math.min(innerHeight, rect.bottom);
-      if (bottom <= top) continue;
-      const copy = source.cloneNode(true);
-      copy.removeAttribute("id");
-      Object.assign(copy.style, {
-        position: "absolute", margin: "0",
-        left: rect.left + "px", top: rect.top + "px", width: rect.width + "px"
-      });
-      content.append(copy);
-      source.style.setProperty("--ripple-local-origin", `${x - rect.left}px ${y - top}px`);
-      source.style.setProperty("--ripple-mask-top", (top - rect.top) + "px");
-      source.style.setProperty("--ripple-mask-height", (bottom - top) + "px");
-      source.classList.add("theme-ripple-source");
-    }
-    document.body.append(background, content);
-    ripple = root.animate([
-      { "--theme-ripple-size": "0px" },
-      { "--theme-ripple-size": radius + "px" }
-    ], { duration: 560, easing: "cubic-bezier(.22,.65,.28,1)", fill: "forwards" });
-    window.addEventListener("scroll", finishRipple, { passive: true });
-    window.addEventListener("resize", finishRipple);
-    await ripple.finished;
+    transition = document.startViewTransition(apply);
+    window.addEventListener("scroll", skip, { passive: true });
+    window.addEventListener("resize", skip);
+    window.addEventListener("hashchange", skip);
+    await transition.finished;
   } finally {
-    window.removeEventListener("scroll", finishRipple);
-    window.removeEventListener("resize", finishRipple);
-    applyTheme();
-    ripple?.cancel();
-    background.remove();
-    content.remove();
-    for (const source of sources) {
-      source.classList.remove("theme-ripple-source");
-      source.style.removeProperty("--ripple-local-origin");
-      source.style.removeProperty("--ripple-mask-top");
-      source.style.removeProperty("--ripple-mask-height");
-    }
+    window.removeEventListener("scroll", skip);
+    window.removeEventListener("resize", skip);
+    window.removeEventListener("hashchange", skip);
+    apply();
+    root.style.removeProperty("--theme-origin");
+    root.style.removeProperty("--theme-radius");
     theme.disabled = false;
   }
 });
-applyTheme();
+updateThemeButton(document.documentElement.dataset.theme);
 theme.hidden = false;
+
+// Keep the background moving while Three.js loads or WebGL is unavailable.
+function startSkyPreview() {
+  const canvas = element("canvas", "", "theme-particles");
+  canvas.setAttribute("aria-hidden", "true");
+  const context = canvas.getContext("2d");
+  if (!context) return () => {};
+  document.body.prepend(canvas);
+  const points = Array.from({ length: compactEffects.matches ? 240 : 600 }, () => ({
+    x: Math.random(), y: Math.random(), size: .45 + Math.random() ** 3 * 1.4
+  }));
+  let frame;
+  let last = -Infinity;
+  function draw(time) {
+    frame = requestAnimationFrame(draw);
+    if (time - last < 40) return;
+    last = time;
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#fff";
+    for (const point of points) {
+      const travel = time * .012 * point.size;
+      const x = (point.x * canvas.width + travel) % canvas.width;
+      const y = (point.y * canvas.height + travel * .3) % canvas.height;
+      context.globalAlpha = .32 * point.size;
+      context.beginPath();
+      context.arc(x, y, point.size, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  draw(performance.now());
+  return () => {
+    cancelAnimationFrame(frame);
+    canvas.remove();
+  };
+}
 
 function startStarfield() {
   if (!window.THREE) return;
@@ -904,29 +935,54 @@ function startStarfield() {
       powerPreference: "low-power", failIfMajorPerformanceCaveat: true
     });
   } catch {
-    return; // Keep the CSS starfield when hardware acceleration is unavailable.
+    return;
   }
   document.body.prepend(starfield);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1800);
   camera.position.z = 220;
 
-  const positions = new Float32Array(6000 * 3);
+  const desktopStarCount = 8400;
+  const mobileStarCount = 3200;
+  const positions = new Float32Array(desktopStarCount * 3);
   for (let index = 0; index < positions.length; index++) {
     positions[index] = (Math.random() - 0.5) * 1200;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const dot = document.createElement("canvas");
-  dot.width = dot.height = 32;
-  const dotContext = dot.getContext("2d");
-  dotContext.fillStyle = "#fff";
-  dotContext.beginPath();
-  dotContext.arc(16, 16, 15, 0, Math.PI * 2);
-  dotContext.fill();
-  const dotTexture = new THREE.CanvasTexture(dot);
-  const material = new THREE.PointsMaterial({
-    color: 0xffffff, map: dotTexture, size: 1.4, transparent: true, opacity: 0.68, depthWrite: false
+  // Vary brightness once per star, keeping the whole field in one draw call.
+  const brightness = new Float32Array(desktopStarCount);
+  for (let i = 0; i < brightness.length; i++) {
+    brightness[i] = 0.35 + 0.55 * Math.random() ** 2;
+  }
+  geometry.setAttribute("brightness", new THREE.BufferAttribute(brightness, 1));
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { viewportHeight: { value: 1 }, pixelRatio: { value: 1 } },
+    vertexShader: `
+      attribute float brightness;
+      uniform float viewportHeight;
+      uniform float pixelRatio;
+      varying float intensity;
+      void main() {
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        float depth = max(1.0, -view.z);
+        float size = viewportHeight * (0.52 + 0.34 * brightness) / depth;
+        gl_PointSize = clamp(size, 1.15, 5.0) * pixelRatio;
+        intensity = brightness * smoothstep(12.0, 95.0, depth);
+        gl_Position = projectionMatrix * view;
+      }
+    `,
+    fragmentShader: `
+      varying float intensity;
+      void main() {
+        vec2 offset = gl_PointCoord - 0.5;
+        float r2 = dot(offset, offset);
+        float glow = 1.0 - smoothstep(0.015, 0.25, r2);
+        gl_FragColor = vec4(1.0, 1.0, 1.0, intensity * glow);
+      }
+    `
   });
   const stars = new THREE.Points(geometry, material);
   scene.add(stars);
@@ -949,7 +1005,6 @@ function startStarfield() {
     previousFrame = undefined;
     if (contextLost || document.hidden) return;
     renderer.render(scene, camera);
-    document.documentElement.classList.add("stars-ready");
     if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
   }
   let previousWidth, previousHeight, previousRatio, previousCount;
@@ -957,7 +1012,7 @@ function startStarfield() {
     const width = Math.max(1, starfield.clientWidth);
     const height = Math.max(1, starfield.clientHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, compactEffects.matches ? 1 : 1.5);
-    const count = compactEffects.matches ? 2200 : 6000;
+    const count = compactEffects.matches ? mobileStarCount : desktopStarCount;
     if (width === previousWidth && height === previousHeight && ratio === previousRatio && count === previousCount) return;
     previousWidth = width;
     previousHeight = height;
@@ -965,6 +1020,8 @@ function startStarfield() {
     previousCount = count;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    material.uniforms.viewportHeight.value = height;
+    material.uniforms.pixelRatio.value = ratio;
     geometry.setDrawRange(0, count);
     renderer.setDrawingBufferSize(width, height, ratio);
     syncAnimation();
@@ -980,7 +1037,6 @@ function startStarfield() {
   starfield.addEventListener("webglcontextlost", () => {
     contextLost = true;
     cancelAnimationFrame(frame);
-    document.documentElement.classList.remove("stars-ready");
   });
   starfield.addEventListener("webglcontextrestored", () => {
     contextLost = false;
@@ -991,21 +1047,23 @@ function startStarfield() {
   document.addEventListener("visibilitychange", syncAnimation);
   reducedMotion.addEventListener("change", syncAnimation);
   resizeStarfield();
+  return true;
 }
 
-function afterFirstPaint(action) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (typeof requestIdleCallback === "function") requestIdleCallback(action, { timeout: 800 });
-    else setTimeout(action, 0);
-  }));
+let stopSkyPreview;
+let skyReady = false;
+function loadStarfield() {
+  stopSkyPreview?.();
+  if (reducedMotion.matches || skyReady) return;
+  stopSkyPreview = startSkyPreview();
+  loadScript("three-r128.min.js").then(() => {
+    if (reducedMotion.matches || skyReady) return;
+    if (startStarfield()) {
+      skyReady = true;
+      stopSkyPreview();
+      reducedMotion.removeEventListener("change", loadStarfield);
+    }
+  }).catch(() => { /* Keep the canvas animation. */ });
 }
-afterFirstPaint(() => {
-  function loadStarfield() {
-    if (reducedMotion.matches) return;
-    reducedMotion.removeEventListener("change", loadStarfield);
-    loadScript("three-r128.min.js").then(startStarfield).catch(() => {});
-  }
-  reducedMotion.addEventListener("change", loadStarfield);
-  loadStarfield();
-  loadHarmony();
-});
+reducedMotion.addEventListener("change", loadStarfield);
+loadStarfield();

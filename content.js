@@ -1,6 +1,7 @@
 // 内容整理自实验室官方 QQ 空间备份和金陵科技学院官网。
 window.labContent = {
   "name": "StackFarm软件创新实验室",
+  "homeIntro": "金陵科技学院软件工程学院的学生创新实践团队。我们从真实问题出发，通过软件研发、开源协作和学科竞赛，把想法做成作品。",
   "affiliation": "金陵科技学院",
   "intro": "StackFarm 软件创新实验室是金陵科技学院软件工程学院的学生创新实践团队。实验室由 2011 年洪蕾老师带领学生创建的软件创新工作室发展而来，2019 年采用现名。师生通过软件项目开发、开源协作和学科竞赛开展工程实践。",
   "projects": [
@@ -673,6 +674,59 @@ window.labContent = {
   },
   "news": [
     {
+      "id": "project-meeting-2026-12-09",
+      "title": "StackFarm 实验室召开项目进展与参赛准备组会",
+      "meta": "2026年12月9日 19:13",
+      "eventDate": "2026年12月9日",
+      "description": "各小组汇报近期项目进展，朱老师点评项目、规划后续方向，并向新成员讲解比赛要求。",
+      "body": [
+        "12月9日【Stack Farm】实验室开展组会",
+        "本次组会各小组汇报了近期项目进展，朱老师针对项目内容进行了细致点评，并对后续项目发展方向作出规划。同时，老师讲解了相关比赛的具体要求，帮助实验室新成员进一步了解比赛任务，明确后续努力目标，为项目推进与参赛做好准备。"
+      ],
+      "images": [
+        "assets/images/project-meeting-2026-12-09/01.webp",
+        "assets/images/project-meeting-2026-12-09/02.webp",
+        "assets/images/project-meeting-2026-12-09/03.webp",
+        "assets/images/project-meeting-2026-12-09/04.webp",
+        "assets/images/project-meeting-2026-12-09/05.webp",
+        "assets/images/project-meeting-2026-12-09/06.webp"
+      ]
+    },
+    {
+      "id": "open-source-summer-2026-12-04",
+      "title": "StackFarm 实验室成员参加“开源之夏”活动",
+      "meta": "2026年12月5日 11:10",
+      "eventDate": "2026年12月4日",
+      "description": "12月4日，实验室成员参加“开源之夏”活动，了解开源项目从选题调研、代码开发到社区协作的完整流程。",
+      "body": [
+        "2026年12月4日 StackFarm实验室成员积极参加开源之夏活动",
+        "为提升实验室成员工程实践与开源协作能力，实验室成员参与“开源之夏”活动。活动期间，成员围绕开源项目参与选题调研、方案设计、代码开发、问题调试、文档更新及社区交流等工作。",
+        "通过本次讲座，成员熟悉了开源项目开发流程，提升了代码阅读、功能实现、问题排查和团队沟通能力，也积累了真实项目经验。后续实验室将继续鼓励成员参与开源实践和科创项目，营造积极实践、勇于创新的氛围。"
+      ],
+      "images": [
+        "assets/images/open-source-summer-2026-12-04/01.webp",
+        "assets/images/open-source-summer-2026-12-04/02.webp",
+        "assets/images/open-source-summer-2026-12-04/03.webp",
+        "assets/images/open-source-summer-2026-12-04/04.webp",
+        "assets/images/open-source-summer-2026-12-04/05.webp",
+        "assets/images/open-source-summer-2026-12-04/06.webp",
+        "assets/images/open-source-summer-2026-12-04/07.webp",
+        "assets/images/open-source-summer-2026-12-04/08.webp",
+        "assets/images/open-source-summer-2026-12-04/09.webp",
+        "assets/images/open-source-summer-2026-12-04/10.webp",
+        "assets/images/open-source-summer-2026-12-04/11.webp",
+        "assets/images/open-source-summer-2026-12-04/12.webp",
+        "assets/images/open-source-summer-2026-12-04/13.webp",
+        "assets/images/open-source-summer-2026-12-04/14.webp",
+        "assets/images/open-source-summer-2026-12-04/15.webp",
+        "assets/images/open-source-summer-2026-12-04/16.webp",
+        "assets/images/open-source-summer-2026-12-04/17.webp",
+        "assets/images/open-source-summer-2026-12-04/18.webp",
+        "assets/images/open-source-summer-2026-12-04/19.webp",
+        "assets/images/open-source-summer-2026-12-04/20.webp"
+      ]
+    },
+    {
       "id": "red-black-tree-workshop-2026-11-22",
       "title": "StackFarm 实验室开展红黑树专题组会",
       "eventDate": "2026年11月22日",
@@ -701,15 +755,15 @@ window.labContent = {
         "近日，StackFarm软件创新实验室顺利召开了新学期核心项目推进会。本次组会旨在明确各研发小组的阶段性目标，敲定核心技术路径，进一步激发同学们的工程实践与创新热情。",
         "会上，各项目负责人及团队成员针对当前的研发进度进行了详细汇报。本次组会重点聚焦以下五大核心项目，涵盖了AI大模型、物联网、智能文档处理等多个前沿领域：",
         "1. DocuMind智能文档处理平台",
-        "本项目致力于解决复杂文档的自动化处理痛点。团队成员：廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦。",
+        "本项目致力于解决复杂文档的自动化处理痛点。团队成员：廖思杰、祝煜辉、张峻炜、刘浃朵、吴雅慧、徐子钊、冯雅彦、孟骁焓。",
         "2. 基于物联网数据融合的病虫害识别与精准施策",
-        "聚焦智慧农业，通过物联网技术实现病虫害的精准识别与干预。团队成员：任远、赵璨瑜、周子睿、杨赵一诺、吴玉婷、蒋欣然、张馨月。",
+        "聚焦智慧农业，通过物联网技术实现病虫害的精准识别与干预。团队成员：任远、赵璨瑜、周子睿、杨赵一诺、蒋欣然、康子宸、吴玉婷、张馨月、马跃阳。",
         "3. 基于开源AI大模型的教学实训智能体软件",
-        "探索AI在教育领域的应用，打造智能化的教学实训辅助系统。团队成员：罗文灿、王达、杨红、张瑜涵、张瑞、康子宸、梦骁焓。",
+        "探索AI在教育领域的应用，打造智能化的教学实训辅助系统。团队成员：罗文灿、王达、杨红、张瑜涵、张瑞。",
         "4. 映迹研发",
         "深耕数据核心处理与系统架构设计。团队成员：周珩、李京儒、吕怡乐、王站晖、张竞元、李星佳、王韵媛、孙家栋、葛家诚。",
         "5. 传送带智能控制系统",
-        "结合软硬件技术，优化传送带系统的自动化调度与运行效率。团队成员：时贝特、吴佳俊、魏子繁、黄佳豪、罗悦、俞钟毓、赵淮婷。",
+        "结合软硬件技术，优化传送带系统的自动化调度与运行效率。团队成员：时贝特、吴佳俊、赵淮婷、魏子繁、黄佳豪、罗悦、俞钟毓。",
         "在汇报过程中，各组成员针对项目推进中遇到的技术瓶颈进行了深入探讨。会议强调，各团队需继续保持严谨的工程态度，深化需求调研，优化系统功能。",
         "未来，StackFarm实验室将继续秉持“以赛促学、以研促用”的理念，期待各小组在后续的迭代开发中取得突破性进展，产出更多高质量的创新成果！"
       ],

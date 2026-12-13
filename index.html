@@ -1,17 +1,55 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StackFarm软件创新实验室</title>
+<style>.font-pending body > :not(.theme-particles) { visibility: hidden; }</style>
 <script>
-try {
-  if (localStorage.getItem("lab-color-theme") === "dark") document.documentElement.dataset.theme = "dark";
-} catch {}
+if (window.FontFace && document.fonts) {
+  const root = document.documentElement;
+  root.classList.add("font-pending");
+  window.revealPage = function revealPage() {
+    if (!root.classList.contains("font-pending")) return;
+    root.classList.remove("font-pending");
+  };
+  const timeout = setTimeout(revealPage, 25000);
+  async function loadFace(style, weight) {
+    const url = "assets/fonts/HarmonyOS_Sans_SC_" + style + ".ttf";
+    const localName = "HarmonyOS Sans SC" + (style === "Bold" ? " Bold" : "");
+    const face = source => new FontFace("HarmonyOS Sans SC", source, { weight }).load();
+    try {
+      return await face('local("' + localName + '")');
+    } catch {
+      if (location.protocol !== "file:" && window.DecompressionStream) {
+        try {
+          const response = await fetch(url + ".gz", { priority: "low" });
+          if (response.ok) {
+            const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+            return await face(await new Response(stream).arrayBuffer());
+          }
+        } catch { /* Use the original TTF when compressed delivery fails. */ }
+      }
+      return face('url("' + url + '")');
+    }
+  }
+  window.addEventListener("DOMContentLoaded", () => {
+    loadFace("Regular", "400").then(regular => {
+      document.fonts.add(regular);
+      root.classList.add("harmony-ready");
+      return loadFace("Bold", "700").then(bold => document.fonts.add(bold));
+    }).catch(() => {}).finally(() => {
+      clearTimeout(timeout);
+      root.classList.remove("preview-type");
+      revealPage();
+    });
+  }, { once: true });
+}
 </script>
-<link rel="stylesheet" href="styles.css?v=5">
-<script defer src="home-content.js?v=2"></script>
-<script defer src="site.js?v=5"></script>
+<link rel="stylesheet" href="styles.css?v=14">
+<script defer src="home-content.js?v=20261213"></script>
+<script defer src="assets/home-type.js"></script>
+<script defer src="site.js?v=17"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -36,7 +74,7 @@ try {
     <div class="hero-content">
       <!-- home-intro:start -->
       <h1><span>StackFarm</span><span>软件创新实验室</span></h1>
-      <p>StackFarm 软件创新实验室是金陵科技学院软件工程学院的学生创新实践团队。实验室由 2011 年洪蕾老师带领学生创建的软件创新工作室发展而来，2019 年采用现名。师生通过软件项目开发、开源协作和学科竞赛开展工程实践。</p>
+      <p>金陵科技学院软件工程学院的学生创新实践团队。我们从真实问题出发，通过软件研发、开源协作和学科竞赛，把想法做成作品。</p>
       <!-- home-intro:end -->
       <div class="hero-actions">
         <a class="hero-action primary" href="#research">探索研发项目</a>
