@@ -83,10 +83,16 @@ function projectGrid(projects = lab.projects) {
     const card = link("", "#project/" + encodeURIComponent(project.id), "project");
     const cover = element("div", "", "cover");
     if (project.image) {
+      // The card title already names the project, so the photo stays decorative.
       const image = element("img");
-      image.alt = project.imageAlt || "";
+      image.alt = "";
       image.loading = "lazy";
       image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      image.addEventListener("error", () => {
+        image.remove();
+        cover.setAttribute("aria-hidden", "true");
+      }, { once: true });
       image.src = project.image;
       cover.append(image);
     } else {
@@ -118,7 +124,7 @@ function list(entries, emptyMessage, newsLinks = false) {
     title.append(href ? link(entry.title, href) : document.createTextNode(entry.title));
     row.append(title);
     if (entry.meta && !newsLinks) row.append(element("p", entry.meta, "entry-meta"));
-    if (entry.description) row.append(element("p", entry.description));
+    if (entry.description) row.append(element("p", entry.description, newsLinks ? "entry-summary" : ""));
     if (!newsLinks && entry.sourceUrl) row.append(link(entry.sourceLabel, entry.sourceUrl, "entry-source"));
     if (newsLinks) row.append(element("p", newsDate(entry), "entry-meta news-date"));
     container.append(row);
@@ -283,6 +289,52 @@ function indexSection(title, content, href) {
   main.append(section);
 }
 
+function emailLink(address) {
+  const node = link("", "mailto:" + address, "member-email");
+  const at = address.indexOf("@");
+  // Break long addresses before the domain instead of mid-word.
+  if (at > 0) node.append(address.slice(0, at), element("wbr"), address.slice(at));
+  else node.textContent = address;
+  return node;
+}
+
+function memberCard(memberName, member) {
+  const card = element("li", "", "member-card");
+  const photo = element("div", "", "member-photo");
+  if (member?.photo) {
+    const image = element("img");
+    image.alt = "";
+    image.loading = "eager";
+    image.decoding = "async";
+    image.addEventListener("error", () => {
+      image.remove();
+      photo.classList.add("is-empty");
+      photo.dataset.initial = memberName.slice(0, 1);
+    }, { once: true });
+    image.src = member.photo;
+    photo.append(image);
+  } else {
+    photo.classList.add("is-empty");
+    photo.dataset.initial = memberName.slice(0, 1);
+  }
+  photo.setAttribute("aria-hidden", "true");
+  const name = element("p", "", "member-name");
+  name.append(element("strong", memberName));
+  if (member?.year) name.append(element("span", member.year));
+  card.append(photo, name);
+  if (member?.email) card.append(emailLink(member.email));
+  return card;
+}
+
+function memberGrid(project) {
+  const members = lab.memberProfiles?.[project.id] || [];
+  const grid = element("ul", "", "member-grid");
+  for (const memberName of project.members || []) {
+    grid.append(memberCard(memberName, members.find(profile => profile.name === memberName)));
+  }
+  return grid;
+}
+
 let memberDirectoryObserver;
 function memberDirectory() {
   const directory = element("div", "", "member-directory");
@@ -293,27 +345,11 @@ function memberDirectory() {
     const project = lab.projects.find(entry => entry.id === projectId);
     if (!project) return;
     const group = element("section", "", "member-group");
-    const grid = element("ul", "", "member-grid");
-    group.append(element("h3", project.title), grid);
-    for (const memberName of project.members || []) {
-      const card = element("li", "", "member-card");
-      const member = members.find(profile => profile.name === memberName);
-      const photo = element("div", "", "member-photo");
-      if (member?.photo) {
-        const image = element("img");
-        image.alt = "";
-        image.loading = "eager";
-        image.decoding = "async";
-        image.src = member.photo;
-        photo.append(image);
-      }
-      const name = element("p", "", "member-name");
-      name.append(element("strong", memberName));
-      if (member?.year) name.append(element("span", member.year));
-      card.append(photo, name);
-      if (member?.email) card.append(link(member.email, "mailto:" + member.email, "member-email"));
-      grid.append(card);
-    }
+    const title = element("h3");
+    title.append(link(project.title, "#project/" + encodeURIComponent(project.id)));
+    const count = element("span", (project.members || members).length + " 人", "member-count");
+    title.append(count);
+    group.append(title, memberGrid(project));
     directory.insertBefore(group, sentinel);
   }
 
@@ -584,20 +620,28 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       heading("未找到这条动态");
     }
   } else if (project) {
-    main.append(link("← 所有研究方向", "#research", "back"));
+    main.append(link("← 所有研发项目", "#research", "back"));
     heading(project.title, project.description);
     document.title = project.title + " · " + lab.name;
     if (project.image) {
       const image = element("img", "", "project-image");
+      image.alt = "";
+      image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      image.addEventListener("error", () => image.remove(), { once: true });
       image.src = project.image;
-      image.alt = project.imageAlt || "";
       main.append(image);
     }
     if (project.body) main.append(element("p", project.body, "project-body"));
+    const memberCards = Boolean(project.members?.length && lab.memberProfiles?.[project.id]);
     if (project.members?.length) {
-      indexSection("项目成员", element("p", project.members.join("、")));
+      indexSection("项目成员", memberCards
+        ? memberGrid(project)
+        : element("p", project.members.join("、")));
     }
     for (const [title, entries] of Object.values(collections)) {
+      // Member cards already list the project group, so skip the duplicate team entry.
+      if (memberCards && entries === lab.people) continue;
       const related = entries.filter(entry => entry.projects?.includes(project.id));
       if (related.length) {
         const projectEntries = entries === lab.people
