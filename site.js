@@ -171,7 +171,16 @@ let newsArchiveObserver;
 function scrollAheadMargin() {
   return Math.max(640, window.innerHeight) + "px 0px";
 }
-function newsArchive(previewLimit) {
+let archivePosition;
+function rememberArchive() {
+  return {
+    query: main.querySelector('input[type=search]')?.value || '',
+    count: main.querySelectorAll('.entry').length,
+    y: window.scrollY
+  };
+}
+
+function newsArchive(previewLimit, position) {
   const toolbar = element("div", "", "archive-toolbar");
   const label = element("label", "搜索动态");
   const input = element("input");
@@ -190,6 +199,7 @@ function newsArchive(previewLimit) {
     return;
   }
 
+  input.value = position?.query || "";
   let previousQuery;
   let pendingFilter;
   function filter() {
@@ -217,10 +227,12 @@ function newsArchive(previewLimit) {
       return;
     }
     const pageSize = 16;
-    const visible = list(entries.slice(0, pageSize), "", true);
+    const initialSize = Math.max(pageSize, position?.count || 0);
+    position = undefined;
+    const visible = list(entries.slice(0, initialSize), "", true);
     results.replaceChildren(visible);
-    if (entries.length <= pageSize) return;
-    let next = pageSize;
+    if (entries.length <= initialSize) return;
+    let next = initialSize;
     const more = element("button", "加载更多动态", "archive-more");
     more.type = "button";
     results.append(more);
@@ -557,6 +569,9 @@ function createNewsViewer(images) {
 }
 
 function render(route = location.hash.slice(1) || "home", previewLimit) {
+  const refresh = route === "news" && main.dataset.page === "news" && !previewLimit
+    ? rememberArchive() : null;
+  window.applyLabUpdates?.();
   newsArchiveObserver?.disconnect();
   newsArchiveObserver = undefined;
   memberDirectoryObserver?.disconnect();
@@ -633,6 +648,25 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       main.append(image);
     }
     if (project.body) main.append(element("p", project.body, "project-body"));
+    if (project.images?.length > 1) {
+      const gallery = element("div", "", "news-gallery");
+      const openViewer = createNewsViewer(project.images);
+      project.images.slice(1).forEach((src, index) => {
+        const button = element("button", "", "news-thumbnail");
+        button.type = "button";
+        const image = element("img");
+        image.alt = project.title + " 配图 " + (index + 1);
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.src = src;
+        button.append(image);
+        button.onclick = () => openViewer(index + 1);
+        const frame = element("figure");
+        frame.append(button);
+        gallery.append(frame);
+      });
+      main.append(gallery);
+    }
     const memberCards = Boolean(project.members?.length && lab.memberProfiles?.[project.id]);
     if (project.members?.length) {
       indexSection("项目成员", memberCards
@@ -665,8 +699,10 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
     const [title, entries] = collections[route];
     heading(title, route === "news" ? "整理自实验室官方 QQ 空间及金陵科技学院官网。部分动态为原帖摘要。" : undefined);
     document.title = title + " · " + lab.name;
-    if (route === "news") newsArchive(previewLimit);
-    else if (route === "publications") achievements(previewLimit);
+    if (route === "news") {
+      newsArchive(previewLimit, refresh || archivePosition);
+      if (refresh) window.scrollTo(0, refresh.y);
+    } else if (route === "publications") achievements(previewLimit);
     else main.append(list(previewLimit ? entries.slice(0, previewLimit) : entries, "暂无条目。"));
   } else if (route === "about") {
     heading("关于实验室", lab.intro);
@@ -753,10 +789,13 @@ function prepareFirstPaint() {
   window.revealPage?.();
 }
 
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 let navigationVersion = 0;
 async function navigate() {
   const route = location.hash.slice(1) || "home";
   if (route === "main" && main.dataset.page) return;
+  if (route.startsWith("news/") && main.dataset.page === "news") archivePosition = rememberArchive();
+  else if (route !== "news" || !main.dataset.page?.startsWith("news/")) archivePosition = undefined;
   const version = ++navigationVersion;
   main.setAttribute("aria-busy", "true");
   try {
@@ -836,7 +875,7 @@ async function navigate() {
   const selected = navLinks.findIndex(item => item.hasAttribute("aria-current"));
   const nav = siteHeader.querySelector("nav");
   nav.style.setProperty("--selected", Math.max(0, selected));
-  window.scrollTo(0, 0);
+  window.scrollTo(0, route === "news" ? archivePosition?.y || 0 : 0);
   if (slide) navigationOverlay.style.top = Math.max(0, siteHeader?.getBoundingClientRect().bottom ?? 0) + "px";
   main.focus({ preventScroll: true });
 }

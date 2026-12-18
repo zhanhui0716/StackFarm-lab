@@ -448,7 +448,7 @@ window.labContent = {
       },
       {
         "name": "吕怡乐",
-        "year": "25级",
+        "year": "25届",
         "email": "3183199110@qq.com",
         "photo": "assets/images/members/memoirscore-slot-3.jpg"
       },
