@@ -667,22 +667,13 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       });
       main.append(gallery);
     }
-    const memberCards = Boolean(project.members?.length && lab.memberProfiles?.[project.id]);
     if (project.members?.length) {
-      indexSection("项目成员", memberCards
-        ? memberGrid(project)
-        : element("p", project.members.join("、")));
+      indexSection("项目成员", element("p", project.members.join("、")));
     }
     for (const [title, entries] of Object.values(collections)) {
-      // Member cards already list the project group, so skip the duplicate team entry.
-      if (memberCards && entries === lab.people) continue;
+      if (entries === lab.people) continue;
       const related = entries.filter(entry => entry.projects?.includes(project.id));
-      if (related.length) {
-        const projectEntries = entries === lab.people
-          ? related.map(entry => ({ ...entry, description: undefined }))
-          : related;
-        indexSection(title, list(projectEntries, "", entries === lab.news));
-      }
+      if (related.length) indexSection(title, list(related, "", entries === lab.news));
     }
   } else if (route === "research") {
     heading("研发项目", "浏览实验室的项目方向、研发计划与相关组会。");
@@ -694,6 +685,16 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
       if (otherProjects.length) indexSection("其他研发与历史项目", projectGrid(otherProjects));
     } else {
       main.append(projectGrid(projects));
+    }
+  } else if (route === "people") {
+    heading("团队");
+    document.title = "团队 · " + lab.name;
+    const teachers = lab.people.filter(person => person.meta?.includes("指导教师"));
+    const activities = lab.people.filter(person => person.url?.startsWith("#news/"));
+    if (teachers.length) indexSection("指导教师", list(teachers));
+    if (!previewLimit) {
+      indexSection("项目组成员", memberDirectory());
+      if (activities.length) indexSection("团队活动", list(activities));
     }
   } else if (Object.hasOwn(collections, route)) {
     const [title, entries] = collections[route];
@@ -707,7 +708,6 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
   } else if (route === "about") {
     heading("关于实验室", lab.intro);
     indexSection("发展与实践", list(lab.about));
-    indexSection("成员信息", memberDirectory());
     if (lab.contact) indexSection("联系", element("p", lab.contact));
     const fontCredit = element("p", "本站使用鸿蒙黑体（HarmonyOS Sans）。");
     fontCredit.append(" © 2021 Huawei Device Co., Ltd. ", link("查看字体许可全文", "assets/fonts/LICENSE.txt"));
@@ -733,7 +733,7 @@ function render(route = location.hash.slice(1) || "home", previewLimit) {
     const features = [
       ["竞赛成果", "从中国软件杯到大学生计算机设计大赛，浏览实验室团队的参赛记录与获奖成果。", "查看竞赛成果", "#publications", "awards"],
       ["研发项目", "从智能文档处理、开源 AI 教学到物联网与智慧农业，了解实验室的研发方向与项目进展。", "浏览研发项目", "#research", "software"],
-      ["实验室团队", "了解指导教师，以及他们参与指导的学生研发项目。", "认识团队", "#people", "team"]
+      ["实验室团队", "认识实验室的指导教师和各项目组成员，查看成员年级与联系方式。", "认识团队", "#people", "team"]
     ];
     for (const [title, description, label, href, artwork] of features) {
       const feature = element("section", "", "feature");
