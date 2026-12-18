@@ -256,13 +256,13 @@ async function members(groupId=projects()[0].id){
   }
 }
 const asset=s=>s.startsWith('assets/')?'../'+s:s;
-const states={draft:'草稿',pending:'待审',published:'已发布'};
+const states={draft:'草稿',pending:'待发布',published:'已发布'};
 const filters={q:'',state:'',page:0};
 async function drafts(){
-  const admin=role.role==='admin';
+
   const rows=[];
   for(let offset=0;;offset+=500){
-    const page=await api('lab_news?select=id,title,status,event_date,published_at&order=published_at.desc,id.asc&limit=500&offset='+offset+(admin?'':'&status=neq.published'));
+    const page=await api('lab_news?select=id,title,status,event_date,published_at&order=published_at.desc,id.asc&limit=500&offset='+offset);
     rows.push(...page);
     if(page.length<500)break;
   }
@@ -273,7 +273,7 @@ async function drafts(){
     return rank[a.status]-rank[b.status]||date(b).localeCompare(date(a));
   });
   resetView();
-  heading.textContent='动态与审核';
+  heading.textContent='动态管理';
   statusLine.textContent='共 '+rows.length+' 条动态';
   const tools=bar(form);
   const search=add('input',tools);
@@ -282,7 +282,7 @@ async function drafts(){
   const state=add('select',tools);
   state.setAttribute('aria-label','按状态筛选');
   add('option',state,'全部状态').value='';
-  for(const [key,label] of Object.entries(states))if(admin||key!=='published')add('option',state,label).value=key;
+  for(const [key,label] of Object.entries(states))add('option',state,label).value=key;
   state.value=filters.state;
   action(tools,'＋ 新建动态',()=>editNews({}));
   const list=add('div',form);
@@ -316,7 +316,7 @@ async function drafts(){
   draw();
 }
 const archived=key=>typeof key==='string' && (/^assets\/images\/[a-zA-Z0-9_./-]+$/.test(key) || /^https:\/\/[^/]+\.(qpic\.cn|qq\.com|jschina\.com\.cn|gtimg\.cn|qlogo\.cn)\//.test(key));
-function imageEditor(images,readonly=false,read){
+function imageEditor(images,read){
     const gallery=add('div',form);
     gallery.className='gallery';
     const cards=images.map(key=>({key}));
@@ -337,7 +337,7 @@ function imageEditor(images,readonly=false,read){
           card.loading??=read(card.key).then(blob=>card.src=preview(blob));
           card.loading.then(show).catch(()=>add('span',tile,'无法预览'));
         }
-        if(readonly)return;
+
         tile.draggable=true;
         tile.ondragstart=e=>{dragging=i;e.dataTransfer.setData('text/plain',String(i))};
         tile.ondragend=()=>{dragging=undefined};
@@ -360,11 +360,7 @@ function imageEditor(images,readonly=false,read){
       });
     }
     draw();
-    if(readonly){
-      add('p',form,'已提交，等待管理员审核。');
-      form.querySelectorAll('input,textarea').forEach(el=>el.readOnly=true);
-      return;
-    }
+
     add('p',form,'点击图片放大，拖动或使用前移、后移调整顺序。移除配图会保留原文件。');
     const files=field('追加配图（可多选）','','file');
     files.multiple=true;
@@ -376,8 +372,8 @@ function imageEditor(images,readonly=false,read){
 }
 
 async function editNews(r){
-  const admin=role.role==='admin';
-  const readonly=!admin&&r.status==='pending';
+
+
   resetView();
   action(form,'← 动态列表',()=>leave()&&drafts(),'quiet');
   add('h2',form,r.id?states[r.status]:'新建动态');
@@ -392,12 +388,16 @@ async function editNews(r){
       if(!res.ok) throw Error('无法读取草稿图片');
       return res.blob();
     }
-    const cards=imageEditor(images,readonly,read);
-    if(readonly)return;
+    const cards=imageEditor(images,read);
+
     async function save(status){
       if(!title.value.trim()||!body.value.trim()) throw Error('请填写标题和正文');
       const list=[];
       for(const card of cards){
+        if(!card.key && status==='published'){
+          list.push(await upload('lab-images','news/'+uid,card.file));
+          continue;
+        }
         if(!card.key)card.key=await upload('lab-drafts',uid,card.file);
         list.push(card.key);
       }
@@ -405,7 +405,7 @@ async function editNews(r){
       if(publish){
         for(const [i,key] of list.entries()){
           if(!archived(key)&&!key.startsWith(url+'/storage/v1/object/public/lab-images/'))
-            list[i]=await upload('lab-images','news',await read(key));
+            list[i]=await upload('lab-images','news/'+uid,await read(key));
         }
       }
       const data={archive_static:false,title:title.value.trim(),content:body.value,summary:summary.value,event_date:date.value||null,
@@ -417,7 +417,7 @@ async function editNews(r){
       statusLine.textContent='已保存 · '+states[status];
     }
     if(r.status!=='published') button(form,r.status==='pending'?'退回草稿':'保存草稿',()=>save('draft'));
-    button(form,admin?'确认公开发布':'提交审核',()=>save(admin?'published':'pending'));
+    button(form,r.status==='published'?'保存并更新':'保存并发布',()=>save('published'));
 }
 form.onsubmit=e=>{
   e.preventDefault();
@@ -435,7 +435,7 @@ form.onsubmit=e=>{
       button(nav,'项目介绍',()=>editProjects());
       button(nav,'成员资料',()=>members());
     }
-    if(role.role!=='project_leader') button(nav,'动态与审核',drafts);
+    if(role.role!=='project_leader') button(nav,'动态管理',drafts);
     if(role.role==='admin') button(nav,'人员权限',()=>manageRoles());
     button(nav,'修改密码',()=>{statusLine.textContent='';passwordPanel('change',session.user.email)});
     button(nav,'退出',async()=>{
